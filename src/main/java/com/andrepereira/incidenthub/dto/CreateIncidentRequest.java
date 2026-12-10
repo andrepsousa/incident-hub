@@ -17,7 +17,7 @@ public record CreateIncidentRequest(
         @NotNull
         IncidentSeverity severity,
 
-        @NotNull
+        @NotBlank
         @Size(max = 100)
         String affectedService
 
