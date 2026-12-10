@@ -7,5 +7,16 @@ public enum IncidentStatus {
     IDENTIFIED,
     MONITORING,
     RESOLVED,
-    CLOSED
+    CLOSED;
+
+    public boolean canTransitionTo(IncidentStatus target) {
+        return switch (this) {
+            case OPEN -> target == INVESTIGATING;
+            case INVESTIGATING -> target == IDENTIFIED;
+            case IDENTIFIED -> target == MONITORING;
+            case MONITORING -> target == RESOLVED;
+            case RESOLVED -> target == CLOSED;
+            case CLOSED -> false;
+        };
+    }
 }

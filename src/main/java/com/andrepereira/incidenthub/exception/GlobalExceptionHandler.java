@@ -2,6 +2,7 @@ package com.andrepereira.incidenthub.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -14,6 +15,32 @@ import java.time.LocalDateTime;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(InvalidIncidentStatusTransitionException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidStatusTransition(
+            InvalidIncidentStatusTransitionException exception,
+            HttpServletRequest request
+    ) {
+        return error(HttpStatus.CONFLICT, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnreadableMessage(
+            HttpMessageNotReadableException exception,
+            HttpServletRequest request
+    ) {
+        return error(HttpStatus.BAD_REQUEST,
+                "Invalid JSON request or unsupported field value", request);
+    }
+
+    private ResponseEntity<ApiErrorResponse> error(
+            HttpStatus status, String message, HttpServletRequest request
+    ) {
+        return ResponseEntity.status(status).body(new ApiErrorResponse(
+                LocalDateTime.now(), status.value(), status.getReasonPhrase(),
+                message, request.getRequestURI()
+        ));
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(

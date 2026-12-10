@@ -1,6 +1,7 @@
 package com.andrepereira.incidenthub.domain;
 
 import jakarta.persistence.*;
+import com.andrepereira.incidenthub.exception.InvalidIncidentStatusTransitionException;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -63,6 +64,19 @@ public class Incident {
 
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    public void changeStatus(IncidentStatus target) {
+        if (!status.canTransitionTo(target)) {
+            throw new InvalidIncidentStatusTransitionException(status, target);
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        this.status = target;
+        this.updatedAt = now;
+        if (target == IncidentStatus.RESOLVED) {
+            this.resolvedAt = now;
+        }
     }
 
     public UUID getId() {

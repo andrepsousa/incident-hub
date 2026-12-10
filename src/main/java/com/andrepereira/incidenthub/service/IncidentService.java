@@ -3,6 +3,7 @@ package com.andrepereira.incidenthub.service;
 import com.andrepereira.incidenthub.domain.Incident;
 import com.andrepereira.incidenthub.dto.CreateIncidentRequest;
 import com.andrepereira.incidenthub.dto.IncidentResponse;
+import com.andrepereira.incidenthub.dto.UpdateIncidentStatusRequest;
 import com.andrepereira.incidenthub.exception.IncidentNotFoundException;
 import com.andrepereira.incidenthub.repository.IncidentRepository;
 import org.springframework.stereotype.Service;
@@ -57,15 +58,25 @@ public class IncidentService {
                 .toList();
     }
 
+    @Transactional
+    public IncidentResponse updateStatus(String code, UpdateIncidentStatusRequest request) {
+        Incident incident = incidentRepository.findByCodeForUpdate(code)
+                .orElseThrow(() -> new IncidentNotFoundException(code));
+        incident.changeStatus(request.status());
+        return IncidentResponse.from(incident);
+    }
+
     @Transactional(readOnly = true)
     public IncidentResponse findByCode(String code) {
+        return IncidentResponse.from(getByCode(code));
+    }
 
-        Incident incident = incidentRepository
+    private Incident getByCode(String code) {
+
+        return incidentRepository
                 .findByCode(code)
                 .orElseThrow(() ->
                         new IncidentNotFoundException(code)
                 );
-
-        return IncidentResponse.from(incident);
     }
 }

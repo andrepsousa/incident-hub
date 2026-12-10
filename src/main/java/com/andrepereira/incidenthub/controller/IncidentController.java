@@ -2,6 +2,8 @@ package com.andrepereira.incidenthub.controller;
 
 import com.andrepereira.incidenthub.dto.CreateIncidentRequest;
 import com.andrepereira.incidenthub.dto.IncidentResponse;
+import com.andrepereira.incidenthub.dto.UpdateIncidentStatusRequest;
+import org.springframework.web.bind.annotation.PatchMapping;
 import com.andrepereira.incidenthub.service.IncidentService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -43,6 +45,14 @@ public class IncidentController {
         return ResponseEntity.ok(
                 incidentService.findAll()
         );
+    }
+
+    @PatchMapping("/{code}/status")
+    public ResponseEntity<IncidentResponse> updateStatus(
+            @PathVariable String code,
+            @Valid @RequestBody UpdateIncidentStatusRequest request
+    ) {
+        return ResponseEntity.ok(incidentService.updateStatus(code, request));
     }
 
     @GetMapping("/{code}")
