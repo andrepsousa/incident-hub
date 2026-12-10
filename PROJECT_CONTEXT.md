@@ -1,0 +1,81 @@
+# IncidentHub: contexto e continuidade
+
+## Finalidade
+
+Construir uma API de gestao de incidentes de sistemas para registrar falhas em servicos,
+acompanhar a investigacao, registrar a resolucao e consultar o historico operacional.
+O projeto tambem serve como portfolio de backend Java, com problemas proximos de
+sustentacao de sistemas: filas paradas, indisponibilidade de APIs e falhas de ingestao.
+
+Stack atual: Java 21, Spring Boot 4.1.1, Maven, PostgreSQL, JPA, Flyway e Bean Validation.
+
+## Estado confirmado
+
+- Criacao com codigo sequencial, listagem e busca por codigo.
+- Validacao dos dados e tratamento global de erros.
+- Atualizacao de status por PATCH, com fluxo sequencial:
+  OPEN -> INVESTIGATING -> IDENTIFIED -> MONITORING -> RESOLVED -> CLOSED.
+- Registro de updatedAt/resolvedAt e bloqueio da linha ao mudar o status.
+- Servico afetado obrigatorio, incluindo rejeicao de texto vazio ou so com espacos.
+- Testes de dominio, endpoint de status e validacao da criacao sem depender do banco.
+
+## Prioridades
+
+| Ordem | Entrega | Criterio de conclusao |
+| --- | --- | --- |
+| 1 | Testes reais com PostgreSQL e CI | Migrations, persistencia e transacoes verificadas em banco isolado; build automatizado |
+| 2 | Paginacao e filtros | Consultas por status, severidade e servico, com limites e ordenacao estavel |
+| 3 | Historico de transicoes | Cada alteracao grava status anterior, novo status e data na mesma transacao |
+| 4 | Notas de investigacao | Comentarios por incidente, com validacao e ordenacao |
+| 5 | Documentacao da API | Contratos e exemplos coerentes com os endpoints implementados |
+| 6 | Autenticacao e autorizacao | Acesso identificado, permissoes e testes de acesso negado |
+| 7 | Operacao reproduzivel | Docker, health check, configuracao externa e instrucoes de execucao |
+| 8 | Indicadores operacionais | Tempos de resolucao e incidentes por status, servico e severidade |
+
+Reavaliar a ordem conforme dependencias, bugs e mudancas reais no repositorio.
+Nao adicionar mensageria ou infraestrutura sem uma necessidade concreta do produto.
+
+## Rotina de desenvolvimento
+
+- Meta solicitada: pelo menos dois commits uteis por dia, inclusive fins de semana,
+  considerando America/Sao_Paulo. Usar as datas reais dos commits.
+- Antes de editar, ler este arquivo, README, instrucoes aplicaveis, status do Git
+  e commits recentes. Conferir o codigo atual; este documento nao substitui a leitura.
+- Escolher uma entrega pequena do roadmap e separa-la em mudancas coerentes e
+  verificaveis. Testes e documentacao devem acompanhar o comportamento entregue.
+- Cada commit deve contribuir com funcionalidade, correcao, teste relevante ou
+  documentacao necessaria. Nao criar commits vazios, mudancas cosmeticas repetidas,
+  reverts artificiais ou alteracoes de data para preencher a meta.
+- Preservar alteracoes de Andre. Nao resetar, sobrescrever historico ou fazer force push.
+- Executar as verificacoes adequadas antes de commitar. Nao chamar um teste com
+  repositorio simulado de teste de persistencia ou concorrencia.
+- Se houver bloqueio real de acesso, ambiente ou produto, registrar o que impediu
+  a entrega; nao declarar commits que nao foram criados.
+- Atualizar contexto e pendencias quando houver uma mudanca relevante, sem criar
+  um commit separado apenas para repetir um resumo diario.
+- Ao terminar, informar commits, comportamento entregue, testes e proxima entrega.
+
+## Ambiente e pendencias
+
+Checkout de trabalho atual:
+`C:\Users\Andre Pereira\OneDrive\Documentos\ChatGPT\André\incident-hub`.
+Usar o caminho do checkout confirmado no ambiente, sem criar uma segunda copia.
+
+Repositorio remoto: https://github.com/andrepsousa/incident-hub.git.
+Branch inicial de trabalho: `feat/incident-status-transitions`.
+O checkout original em IdeaProjects ficou intacto por restricoes de escrita.
+Os commits feitos nesta conversa sao locais; envio ao GitHub ainda nao foi combinado.
+
+O ultimo teste completo com PostgreSQL continua pendente: a porta local 5433 estava
+indisponivel e o Docker nao estava em execucao. Nao usar o banco de desenvolvimento
+para testes destrutivos; preparar um banco isolado.
+
+Comandos PowerShell para os testes independentes do banco:
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+.\mvnw.cmd '-Dtest=IncidentStatusTransitionTest,IncidentStatusEndpointTest,CreateIncidentRequestValidationTest' test
+```
+
+Para a suite completa, configurar DB_URL, DB_USERNAME e DB_PASSWORD para um banco
+de teste isolado e executar `.\mvnw.cmd verify`.

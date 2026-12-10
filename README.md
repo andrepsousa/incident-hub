@@ -2,6 +2,9 @@
 
 API de gestão de incidentes com Java 21, Spring Boot, PostgreSQL, JPA e Flyway.
 
+O propósito, as próximas entregas e as regras para continuar o desenvolvimento estão
+em [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
+
 ## Executar
 
 Configure um PostgreSQL e defina as variáveis no PowerShell:
