@@ -75,6 +75,30 @@ validar, criar commits e publicar em `origin/main` no repositorio abaixo.
 - A tarefa diaria continua seguindo o roadmap e a meta de dois commits uteis.
   O envio usa o acesso autenticado existente; nao salvar tokens no repositorio.
 
+### Alternativa quando o Git local nao consegue autenticar
+
+Neste ambiente o Git Credential Manager apresentou acesso negado. A integracao
+conectada ao GitHub conseguiu criar commits em nome de Andre Pereira, com o email
+noreply da conta `andrepsousa`. Usar essa integracao como alternativa ao push local;
+nao tentar acessar o armazenamento de credenciais se houver acesso negado.
+
+1. Ler a referencia remota `refs/heads/main` e guardar o SHA esperado.
+2. Para cada entrega validada, criar a arvore com `create_tree`, usando a arvore
+   anterior como base, e criar o commit com `create_commit`, encadeando os pais.
+   Se houver commits locais pendentes, reproduzir as mudancas de cada um na ordem
+   original. Os SHAs novos podem diferir; manter conteudo e mensagens coerentes,
+   com as datas reais geradas pelo GitHub, e conferir a autoria retornada.
+3. Confirmar que cada arvore corresponde ao conteudo testado. Atualizar `main`
+   somente com `update_ref`, `force=false` e `expected_sha` igual ao SHA lido.
+   Se a referencia tiver mudado, reler e avaliar; nao sobrescrever o novo historico.
+4. Confirmar o SHA publicado no GitHub e buscar os objetos com `git fetch origin`.
+   Se os commits locais tiverem SHAs diferentes, preservar a branch local com um
+   nome de arquivo historico e criar uma nova `main` rastreando `origin/main`, apenas
+   com checkout limpo. Nao usar reset, force ou descartar trabalho do usuario.
+5. Antes de repetir uma tentativa, comparar arvore e historico remotos para evitar
+   republicar uma entrega ja concluida. Commits criados sem atualizar a referencia
+   remota ainda nao representam uma publicacao concluida.
+
 ## Ambiente e pendencias
 
 Checkout de trabalho atual:
