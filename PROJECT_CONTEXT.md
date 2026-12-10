@@ -55,6 +55,26 @@ Nao adicionar mensageria ou infraestrutura sem uma necessidade concreta do produ
   um commit separado apenas para repetir um resumo diario.
 - Ao terminar, informar commits, comportamento entregue, testes e proxima entrega.
 
+## Publicacao automatica no GitHub
+
+Andre autorizou o envio automatico em 2026-12-10. A rotina deve desenvolver,
+validar, criar commits e publicar em `origin/main` no repositorio abaixo.
+
+- Usar a branch `main` neste checkout. Conferir o remoto e buscar o estado atual
+  com `git fetch origin` antes de editar e novamente antes de publicar.
+- Com o checkout limpo e sem commits locais pendentes, sincronizar com
+  `git merge --ff-only origin/main`. Preservar arquivos e commits do usuario.
+- Antes do push, conferir que `origin/main` e ancestral de `HEAD`, revisar o diff
+  e confirmar que as verificacoes apropriadas passaram. Se a suite de banco ainda
+  nao puder rodar, informar essa limitacao, sem apresentar testes parciais como completos.
+- Publicar com `git push origin HEAD:main`, sem force. Se houver divergencia,
+  falha de autenticacao, conflito ou rejeicao, preservar os commits locais e relatar
+  o bloqueio. Nao alterar protecoes da branch ou credenciais para contornar a rejeicao.
+- Confirmar o SHA remoto apos o envio e informar quais commits foram publicados.
+  Um agendamento ativo nao substitui a confirmacao de cada push.
+- A tarefa diaria continua seguindo o roadmap e a meta de dois commits uteis.
+  O envio usa o acesso autenticado existente; nao salvar tokens no repositorio.
+
 ## Ambiente e pendencias
 
 Checkout de trabalho atual:
@@ -62,9 +82,10 @@ Checkout de trabalho atual:
 Usar o caminho do checkout confirmado no ambiente, sem criar uma segunda copia.
 
 Repositorio remoto: https://github.com/andrepsousa/incident-hub.git.
-Branch inicial de trabalho: `feat/incident-status-transitions`.
+Branch de desenvolvimento e publicacao automatica: `main`.
+O trabalho inicial veio de `feat/incident-status-transitions`, integrado por fast-forward.
 O checkout original em IdeaProjects ficou intacto por restricoes de escrita.
-Os commits feitos nesta conversa sao locais; envio ao GitHub ainda nao foi combinado.
+O envio automatico foi autorizado; confirmar o estado remoto a cada execucao.
 
 O ultimo teste completo com PostgreSQL continua pendente: a porta local 5433 estava
 indisponivel e o Docker nao estava em execucao. Nao usar o banco de desenvolvimento
