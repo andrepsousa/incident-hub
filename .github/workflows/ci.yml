@@ -37,6 +37,19 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Bootstrap Maven with download retries
+        env:
+          MVNW_VERBOSE: 'true'
+        run: |
+          for attempt in 1 2 3; do
+            if bash mvnw --version; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep 5
+            fi
+          done
+          exit 1
       - name: Verify migrations, persistence and application
         run: bash mvnw --batch-mode --no-transfer-progress verify
       - name: Upload test reports
