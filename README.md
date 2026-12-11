@@ -69,15 +69,26 @@ As atualizações bloqueiam a linha durante a transação para serializar altera
 
 ## Testes
 
-Testes das transições e do endpoint, sem banco de dados:
+Testes sem banco de dados:
 
 ```powershell
-.\mvnw.cmd '-Dtest=IncidentStatusTransitionTest,IncidentStatusEndpointTest' test
+.\mvnw.cmd '-Dtest=IncidentStatusTransitionTest,IncidentStatusEndpointTest,CreateIncidentRequestValidationTest' test
 ```
 
-Suíte completa, incluindo inicialização da aplicação e migrations, exige PostgreSQL
-disponível e as variáveis de conexão configuradas:
+A suite completa exige PostgreSQL isolado e usa o perfil `test`. As variaveis
+`TEST_DB_*` sao obrigatorias e independentes de `DB_*`: a configuracao de
+desenvolvimento nao e usada como fallback. Nunca aponte para um banco com dados reais.
+Crie um banco vazio exclusivo para testes e configure:
 
 ```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+$env:TEST_DB_URL = 'jdbc:postgresql://localhost:55439/incidenthub_test'
+$env:TEST_DB_USERNAME = 'incidenthub_test'
+$env:TEST_DB_PASSWORD = Read-Host 'Senha do banco de teste' -MaskInput
 .\mvnw.cmd verify
 ```
+
+Flyway aplica as migrations e Hibernate valida o schema. Os testes verificam
+criacao, codigos sequenciais, leitura apos commit, ciclo de status, rollback e duas
+atualizacoes concorrentes para o mesmo status (uma deve falhar). Usam incidentes
+com titulos unicos e nao limpam tabelas; descarte o banco isolado apos a execucao.

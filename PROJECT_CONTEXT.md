@@ -18,6 +18,8 @@ Stack atual: Java 21, Spring Boot 4.1.1, Maven, PostgreSQL, JPA, Flyway e Bean V
 - Registro de updatedAt/resolvedAt e bloqueio da linha ao mudar o status.
 - Servico afetado obrigatorio, incluindo rejeicao de texto vazio ou so com espacos.
 - Testes de dominio, endpoint de status e validacao da criacao sem depender do banco.
+- Suite de persistencia com perfil `test` e conexao exclusiva por `TEST_DB_*`:
+  criacao, sequencia, ciclo de status, rollback e atualizacoes concorrentes.
 
 ## Prioridades
 
@@ -111,9 +113,13 @@ O trabalho inicial veio de `feat/incident-status-transitions`, integrado por fas
 O checkout original em IdeaProjects ficou intacto por restricoes de escrita.
 O envio automatico foi autorizado; confirmar o estado remoto a cada execucao.
 
-O ultimo teste completo com PostgreSQL continua pendente: a porta local 5433 estava
-indisponivel e o Docker nao estava em execucao. Nao usar o banco de desenvolvimento
-para testes destrutivos; preparar um banco isolado.
+Em 2026-12-11, os 58 testes passaram com PostgreSQL 18.6 temporario na porta 55439,
+incluindo persistencia, rollback e concorrencia. O banco foi encerrado ao terminar.
+O `verify` local chegou ao empacotamento, mas falhou por dependencias do plugin JAR
+ausentes no cache offline; a rede local nao resolve GitHub/Maven Central.
+Nao apresentar esse resultado como build completo. O banco de desenvolvimento
+nao foi utilizado. Os testes com Spring carregam apenas o listener de injecao,
+pois usam beans reais e nao precisam de instrumentacao dinamica do Mockito.
 
 Comandos PowerShell para os testes independentes do banco:
 
@@ -122,5 +128,7 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
 .\mvnw.cmd '-Dtest=IncidentStatusTransitionTest,IncidentStatusEndpointTest,CreateIncidentRequestValidationTest' test
 ```
 
-Para a suite completa, configurar DB_URL, DB_USERNAME e DB_PASSWORD para um banco
-de teste isolado e executar `.\mvnw.cmd verify`.
+Para a suite completa, configurar TEST_DB_URL, TEST_DB_USERNAME e TEST_DB_PASSWORD
+para um banco de teste isolado e executar `.\mvnw.cmd verify`. O perfil `test`
+nao usa DB_URL/DB_USERNAME/DB_PASSWORD como fallback. Os testes nao apagam tabelas;
+descartar o banco temporario ao terminar.
