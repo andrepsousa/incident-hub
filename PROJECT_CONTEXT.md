@@ -132,3 +132,12 @@ Para a suite completa, configurar TEST_DB_URL, TEST_DB_USERNAME e TEST_DB_PASSWO
 para um banco de teste isolado e executar `.\mvnw.cmd verify`. O perfil `test`
 nao usa DB_URL/DB_USERNAME/DB_PASSWORD como fallback. Os testes nao apagam tabelas;
 descartar o banco temporario ao terminar.
+
+## CI e proxima entrega
+
+O workflow .github/workflows/ci.yml executa verify em Java 21 com PostgreSQL 18
+isolado em pushes para main e pull requests; publica os relatorios de testes.
+Confirmar o resultado do workflow no GitHub antes de considerar o build aprovado.
+A proxima entrega funcional e paginacao e filtros, com ordenacao estavel.
+Se a execucao agendada nao enxergar o checkout Windows, relatar o bloqueio sem
+pausar automaticamente a rotina e sem declarar commits publicados.

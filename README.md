@@ -92,3 +92,10 @@ Flyway aplica as migrations e Hibernate valida o schema. Os testes verificam
 criacao, codigos sequenciais, leitura apos commit, ciclo de status, rollback e duas
 atualizacoes concorrentes para o mesmo status (uma deve falhar). Usam incidentes
 com titulos unicos e nao limpam tabelas; descarte o banco isolado apos a execucao.
+
+## Integracao continua
+
+O workflow Java CI executa em pushes para main e em pull requests, usando Java 21
+e um servico PostgreSQL 18 exclusivo do job. Executa Maven verify, incluindo as
+migrations, os 58 testes e o empacotamento. Os relatorios ficam nos artefatos
+mesmo quando uma verificacao falha. Nenhum segredo de producao e necessario.
