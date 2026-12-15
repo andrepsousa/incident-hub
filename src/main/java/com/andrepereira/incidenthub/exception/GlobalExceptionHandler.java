@@ -16,6 +16,19 @@ import java.time.LocalDateTime;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(InvalidIncidentQueryException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidQuery(
+            InvalidIncidentQueryException exception, HttpServletRequest request) {
+        return error(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidParameter(
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException exception,
+            HttpServletRequest request) {
+        return error(HttpStatus.BAD_REQUEST, "Invalid value for parameter: " + exception.getName(), request);
+    }
+
     @ExceptionHandler(InvalidIncidentStatusTransitionException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidStatusTransition(
             InvalidIncidentStatusTransitionException exception,

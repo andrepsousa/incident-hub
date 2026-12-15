@@ -20,6 +20,8 @@ Stack atual: Java 21, Spring Boot 4.1.1, Maven, PostgreSQL, JPA, Flyway e Bean V
 - Testes de dominio, endpoint de status e validacao da criacao sem depender do banco.
 - Suite de persistencia com perfil `test` e conexao exclusiva por `TEST_DB_*`:
   criacao, sequencia, ciclo de status, rollback e atualizacoes concorrentes.
+- Listagem paginada: page=0, size=20, limite 100, ordenacao createdAt/id DESC.
+  Resposta com content e metadados; parametros invalidos retornam 400.
 
 ## Prioridades
 

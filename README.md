@@ -24,9 +24,26 @@ As migrations são executadas automaticamente. A aplicação usa a porta 8080.
 | Método | Caminho | Resultado |
 | --- | --- | --- |
 | POST | `/api/incidents` | Cria um incidente com status `OPEN` (201) |
-| GET | `/api/incidents` | Lista por data de criação decrescente (200) |
+| GET | `/api/incidents` | Lista paginada por data de criação e ID decrescentes (200) |
 | GET | `/api/incidents/{code}` | Busca pelo código (200 ou 404) |
 | PATCH | `/api/incidents/{code}/status` | Atualiza o status (200) |
+
+### Consultar incidentes
+
+`GET /api/incidents?page=0&size=20` retorna um objeto com `content`, `page`,
+`size`, `totalElements` e `totalPages`. A página começa em zero; o tamanho padrão
+é 20, com mínimo 1 e máximo 100. Parâmetros inválidos retornam 400.
+Uma página além do final retorna `content: []`. A ordenação é fixa por
+`createdAt DESC, id DESC`, incluindo desempate entre datas iguais.
+O desempate estabiliza registros existentes; inserções entre consultas podem
+deslocar páginas, pois a paginação usa offset.
+
+**Mudança no contrato:** a listagem anteriormente retornava um array direto.
+Clientes devem passar a ler os incidentes em `content`.
+
+```powershell
+Invoke-RestMethod 'http://localhost:8080/api/incidents?page=0&size=10'
+```
 
 ### Criar um incidente
 

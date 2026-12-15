@@ -32,6 +32,26 @@ import static org.junit.jupiter.api.Assertions.*;
 class IncidentPersistenceTest {
     @Autowired IncidentService service;
     @Autowired PlatformTransactionManager transactionManager;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void paginatesWithStableOrderingWhenCreationTimesMatch() {
+        var created = java.util.stream.IntStream.range(0, 3)
+                .mapToObj(i -> service.create(request())).toList();
+        for (var incident : created) {
+            jdbc.update("update incidents set created_at = timestamp '2999-01-01 00:00:00' where id = ?",
+                    incident.id());
+        }
+        var expected = created.stream().map(i -> i.id().toString())
+                .sorted(java.util.Comparator.reverseOrder()).toList();
+        var first = service.findAll(0, 2);
+        var second = service.findAll(1, 2);
+        assertEquals(expected.subList(0, 2), first.content().stream().map(i -> i.id().toString()).toList());
+        assertEquals(expected.get(2), second.content().getFirst().id().toString());
+        assertTrue(first.totalElements() >= 3);
+        assertEquals((first.totalElements() + 1) / 2, first.totalPages());
+        assertTrue(service.findAll(100000, 2).content().isEmpty());
+    }
 
     private CreateIncidentRequest request() {
         return new CreateIncidentRequest("Queue stopped " + UUID.randomUUID(),

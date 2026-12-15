@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Sort;
 
-import java.util.List;
+import com.andrepereira.incidenthub.dto.IncidentPageResponse;
+import com.andrepereira.incidenthub.exception.InvalidIncidentQueryException;
+import org.springframework.data.domain.PageRequest;
 import java.time.Year;
 
 @Service
@@ -49,13 +51,15 @@ public class IncidentService {
     }
 
     @Transactional(readOnly = true)
-    public List<IncidentResponse> findAll() {
-
-        return incidentRepository
-                .findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
-                .stream()
-                .map(IncidentResponse::from)
-                .toList();
+    public IncidentPageResponse findAll(int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new InvalidIncidentQueryException("page must be >= 0 and size must be between 1 and 100");
+        }
+        if ((long) page * size > Integer.MAX_VALUE) {
+            throw new InvalidIncidentQueryException("Requested page exceeds the supported offset");
+        }
+        var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        return IncidentPageResponse.from(incidentRepository.findAll(pageable).map(IncidentResponse::from));
     }
 
     @Transactional
