@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 import com.andrepereira.incidenthub.dto.IncidentPageResponse;
 import org.springframework.web.bind.annotation.RequestParam;
+import com.andrepereira.incidenthub.domain.IncidentStatus;
+import com.andrepereira.incidenthub.domain.IncidentSeverity;
 
 @RestController
 @RequestMapping("/api/incidents")
@@ -43,10 +45,13 @@ public class IncidentController {
     @GetMapping
     public ResponseEntity<IncidentPageResponse> findAll(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) IncidentStatus status,
+            @RequestParam(required = false) IncidentSeverity severity,
+            @RequestParam(required = false) String affectedService) {
 
         return ResponseEntity.ok(
-                incidentService.findAll(page, size)
+                incidentService.findAll(page, size, status, severity, affectedService)
         );
     }
 

@@ -13,6 +13,9 @@ import org.springframework.data.domain.Sort;
 import com.andrepereira.incidenthub.dto.IncidentPageResponse;
 import com.andrepereira.incidenthub.exception.InvalidIncidentQueryException;
 import org.springframework.data.domain.PageRequest;
+import com.andrepereira.incidenthub.domain.IncidentSeverity;
+import com.andrepereira.incidenthub.domain.IncidentStatus;
+import com.andrepereira.incidenthub.repository.IncidentSpecifications;
 import java.time.Year;
 
 @Service
@@ -51,15 +54,23 @@ public class IncidentService {
     }
 
     @Transactional(readOnly = true)
-    public IncidentPageResponse findAll(int page, int size) {
+    public IncidentPageResponse findAll(int page, int size, IncidentStatus status,
+                                        IncidentSeverity severity, String affectedService) {
         if (page < 0 || size < 1 || size > 100) {
             throw new InvalidIncidentQueryException("page must be >= 0 and size must be between 1 and 100");
         }
         if ((long) page * size > Integer.MAX_VALUE) {
             throw new InvalidIncidentQueryException("Requested page exceeds the supported offset");
         }
+        if (affectedService != null) {
+            affectedService = affectedService.strip();
+            if (affectedService.isEmpty() || affectedService.length() > 100) {
+                throw new InvalidIncidentQueryException("affectedService must contain between 1 and 100 characters");
+            }
+        }
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        return IncidentPageResponse.from(incidentRepository.findAll(pageable).map(IncidentResponse::from));
+        var specification = IncidentSpecifications.matching(status, severity, affectedService);
+        return IncidentPageResponse.from(incidentRepository.findAll(specification, pageable).map(IncidentResponse::from));
     }
 
     @Transactional

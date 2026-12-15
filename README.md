@@ -45,6 +45,17 @@ Clientes devem passar a ler os incidentes em `content`.
 Invoke-RestMethod 'http://localhost:8080/api/incidents?page=0&size=10'
 ```
 
+Os filtros opcionais `status`, `severity` e `affectedService` podem ser combinados
+(condição AND). Os valores de status e severidade usam os nomes dos enums,
+por exemplo `OPEN` e `P1_CRITICAL`; valores desconhecidos retornam 400.
+O serviço usa comparação exata, ignora maiúsculas/minúsculas e remove espaços
+nas extremidades do parâmetro. Serviço vazio ou maior que 100 caracteres retorna 400.
+Os totais da resposta consideram os filtros aplicados antes da paginação.
+
+```powershell
+Invoke-RestMethod 'http://localhost:8080/api/incidents?status=OPEN&severity=P1_CRITICAL&affectedService=QueueHandler&page=0&size=10'
+```
+
 ### Criar um incidente
 
 ```powershell
@@ -114,5 +125,5 @@ com titulos unicos e nao limpam tabelas; descarte o banco isolado apos a execuca
 
 O workflow Java CI executa em pushes para main e em pull requests, usando Java 21
 e um servico PostgreSQL 18 exclusivo do job. Executa Maven verify, incluindo as
-migrations, os 58 testes e o empacotamento. Os relatorios ficam nos artefatos
+migrations, todos os testes e o empacotamento. Os relatorios ficam nos artefatos
 mesmo quando uma verificacao falha. Nenhum segredo de producao e necessario.

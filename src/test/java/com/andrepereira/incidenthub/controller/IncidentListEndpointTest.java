@@ -30,7 +30,7 @@ class IncidentListEndpointTest {
         var repository = (IncidentRepository) Proxy.newProxyInstance(
                 IncidentRepository.class.getClassLoader(), new Class<?>[]{IncidentRepository.class},
                 (proxy, method, args) -> {
-                    if (method.getName().equals("findAll") && args[0] instanceof Pageable pageable) {
+                    if (method.getName().equals("findAll") && args.length == 2 && args[1] instanceof Pageable pageable) {
                         requested = pageable;
                         return new PageImpl<Incident>(List.of(), pageable, 0);
                     }
@@ -59,6 +59,31 @@ class IncidentListEndpointTest {
                 .andExpect(jsonPath("$.page").value(2))
                 .andExpect(jsonPath("$.size").value(100));
         assertEquals(200, requested.getOffset());
+    }
+
+    @Test
+    void acceptsCombinedFilters() throws Exception {
+        mvc.perform(get("/api/incidents").param("status", "OPEN")
+                        .param("severity", "P1_CRITICAL").param("affectedService", "QueueHandler"))
+                .andExpect(status().isOk());
+        assertNotNull(requested);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"status=UNKNOWN", "severity=HIGH", "affectedService=   ", "affectedService="})
+    void rejectsInvalidFiltersBeforeQuerying(String query) throws Exception {
+        String[] parts = query.split("=", 2);
+        mvc.perform(get("/api/incidents").param(parts[0], parts[1]))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+        assertNull(requested);
+    }
+
+    @Test
+    void rejectsOversizedServiceName() throws Exception {
+        mvc.perform(get("/api/incidents").param("affectedService", "x".repeat(101)))
+                .andExpect(status().isBadRequest());
+        assertNull(requested);
     }
 
     @ParameterizedTest

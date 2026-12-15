@@ -44,13 +44,48 @@ class IncidentPersistenceTest {
         }
         var expected = created.stream().map(i -> i.id().toString())
                 .sorted(java.util.Comparator.reverseOrder()).toList();
-        var first = service.findAll(0, 2);
-        var second = service.findAll(1, 2);
+        var first = service.findAll(0, 2, null, null, null);
+        var second = service.findAll(1, 2, null, null, null);
         assertEquals(expected.subList(0, 2), first.content().stream().map(i -> i.id().toString()).toList());
         assertEquals(expected.get(2), second.content().getFirst().id().toString());
         assertTrue(first.totalElements() >= 3);
         assertEquals((first.totalElements() + 1) / 2, first.totalPages());
-        assertTrue(service.findAll(100000, 2).content().isEmpty());
+        assertTrue(service.findAll(100000, 2, null, null, null).content().isEmpty());
+    }
+
+    @Test
+    void combinesFiltersBeforePaginationAndCount() {
+        String serviceName = "Filter-" + UUID.randomUUID();
+        var first = service.create(new CreateIncidentRequest("First", "Failure",
+                IncidentSeverity.P1_CRITICAL, serviceName));
+        var second = service.create(new CreateIncidentRequest("Second", "Failure",
+                IncidentSeverity.P1_CRITICAL, serviceName));
+        service.updateStatus(second.code(), new UpdateIncidentStatusRequest(IncidentStatus.INVESTIGATING));
+        service.create(new CreateIncidentRequest("Third", "Failure", IncidentSeverity.P2_HIGH, serviceName));
+        service.create(new CreateIncidentRequest("Other service", "Failure",
+                IncidentSeverity.P1_CRITICAL, serviceName + "-extra"));
+
+        var combined = service.findAll(0, 1, IncidentStatus.OPEN, IncidentSeverity.P1_CRITICAL,
+                "  " + serviceName.toUpperCase(java.util.Locale.ROOT) + "  ");
+        assertEquals(1, combined.totalElements());
+        assertEquals(1, combined.totalPages());
+        assertEquals(first.code(), combined.content().getFirst().code());
+        var byService = service.findAll(0, 2, null, null, serviceName);
+        assertEquals(3, byService.totalElements());
+        assertEquals(2, byService.totalPages());
+        assertEquals(2, byService.content().size());
+        assertEquals(1, service.findAll(1, 2, null, null, serviceName).content().size());
+        assertEquals(2, service.findAll(0, 20, null, IncidentSeverity.P1_CRITICAL, serviceName).totalElements());
+        assertEquals(1, service.findAll(0, 20, IncidentStatus.INVESTIGATING, null, serviceName).totalElements());
+
+        var byStatus = service.findAll(0, 100, IncidentStatus.INVESTIGATING, null, null);
+        assertTrue(byStatus.content().stream().anyMatch(i -> i.code().equals(second.code())));
+        assertTrue(byStatus.content().stream().allMatch(i -> i.status() == IncidentStatus.INVESTIGATING));
+        var bySeverity = service.findAll(0, 100, null, IncidentSeverity.P1_CRITICAL, null);
+        assertTrue(bySeverity.content().stream().anyMatch(i -> i.code().equals(first.code())));
+        assertTrue(bySeverity.content().stream().allMatch(i -> i.severity() == IncidentSeverity.P1_CRITICAL));
+        assertTrue(service.findAll(0, 20, IncidentStatus.CLOSED, null, serviceName).content().isEmpty());
+        assertEquals(0, service.findAll(0, 20, null, null, "missing-" + UUID.randomUUID()).totalElements());
     }
 
     private CreateIncidentRequest request() {

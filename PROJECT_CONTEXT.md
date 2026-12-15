@@ -22,6 +22,8 @@ Stack atual: Java 21, Spring Boot 4.1.1, Maven, PostgreSQL, JPA, Flyway e Bean V
   criacao, sequencia, ciclo de status, rollback e atualizacoes concorrentes.
 - Listagem paginada: page=0, size=20, limite 100, ordenacao createdAt/id DESC.
   Resposta com content e metadados; parametros invalidos retornam 400.
+- Filtros combinaveis por status, severity e affectedService; servico exato,
+  sem diferenciar caixa, com espacos externos removidos. Totais ja filtrados.
 
 ## Prioridades
 
@@ -140,6 +142,11 @@ descartar o banco temporario ao terminar.
 O workflow .github/workflows/ci.yml executa verify em Java 21 com PostgreSQL 18
 isolado em pushes para main e pull requests; publica os relatorios de testes.
 Confirmar o resultado do workflow no GitHub antes de considerar o build aprovado.
-A proxima entrega funcional e paginacao e filtros, com ordenacao estavel.
+Paginacao e filtros implementados em 2026-12-15. Proxima entrega: historico de
+transicoes gravado na mesma transacao da mudanca de status.
+O CI de 2026-12-11 foi confirmado como aprovado no GitHub antes desta entrega.
+Em 2026-12-15, Maven test passou com 75 testes e PostgreSQL 18.6 temporario,
+incluindo filtros combinados, totais filtrados, paginacao e desempate por ID.
+O banco temporario foi encerrado. Confirmar verify no CI desta publicacao.
 Se a execucao agendada nao enxergar o checkout Windows, relatar o bloqueio sem
 pausar automaticamente a rotina e sem declarar commits publicados.
