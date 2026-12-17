@@ -27,6 +27,7 @@ As migrations são executadas automaticamente. A aplicação usa a porta 8080.
 | GET | `/api/incidents` | Lista paginada por data de criação e ID decrescentes (200) |
 | GET | `/api/incidents/{code}` | Busca pelo código (200 ou 404) |
 | PATCH | `/api/incidents/{code}/status` | Atualiza o status (200) |
+| GET | `/api/incidents/{code}/status-history` | Consulta as transições registradas (200 ou 404) |
 
 ### Consultar incidentes
 
@@ -94,6 +95,19 @@ na mesma transação da atualização. Uma falha desfaz ambos; requisições inv
 e conflitos não geram entradas. `changedAt` corresponde ao `updatedAt` do incidente.
 O histórico começa com as transições efetuadas após a migration V3; não há
 reconstrução de mudanças anteriores nem entrada inicial para a criação em `OPEN`.
+
+### Consultar o histórico de status
+
+```powershell
+Invoke-RestMethod "http://localhost:8080/api/incidents/$($incident.code)/status-history"
+```
+
+A resposta é um array de objetos com `id`, `fromStatus`, `toStatus` e `changedAt`,
+ordenados pelo ID crescente de gravação, inclusive quando as datas forem iguais.
+Um incidente sem transições registradas retorna `[]`; código inexistente retorna 404.
+O fluxo atual permite no máximo cinco transições por incidente, portanto esta
+consulta não usa paginação. As datas seguem o formato local usado pela API,
+sem informação de fuso horário.
 
 | Situação | HTTP |
 | --- | --- |

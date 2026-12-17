@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import com.andrepereira.incidenthub.dto.IncidentPageResponse;
+import com.andrepereira.incidenthub.dto.IncidentStatusHistoryResponse;
+import java.util.List;
 import org.springframework.web.bind.annotation.RequestParam;
 import com.andrepereira.incidenthub.domain.IncidentStatus;
 import com.andrepereira.incidenthub.domain.IncidentSeverity;
@@ -71,5 +73,10 @@ public class IncidentController {
         return ResponseEntity.ok(
                 incidentService.findByCode(code)
         );
+    }
+
+    @GetMapping("/{code}/status-history")
+    public ResponseEntity<List<IncidentStatusHistoryResponse>> findStatusHistory(@PathVariable String code) {
+        return ResponseEntity.ok(incidentService.findStatusHistory(code));
     }
 }

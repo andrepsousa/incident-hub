@@ -36,6 +36,27 @@ class IncidentPersistenceTest {
     @Autowired com.andrepereira.incidenthub.repository.IncidentStatusHistoryRepository historyRepository;
 
     @Test
+    void readsOnlyTheRequestedIncidentHistoryAndHandlesMissingCodes() {
+        var first = service.create(request());
+        var other = service.create(request());
+        assertTrue(service.findStatusHistory(first.code()).isEmpty());
+        service.updateStatus(first.code(), new UpdateIncidentStatusRequest(IncidentStatus.INVESTIGATING));
+        service.updateStatus(other.code(), new UpdateIncidentStatusRequest(IncidentStatus.INVESTIGATING));
+        service.updateStatus(first.code(), new UpdateIncidentStatusRequest(IncidentStatus.IDENTIFIED));
+        var history = service.findStatusHistory(first.code());
+        assertEquals(2, history.size());
+        assertEquals(IncidentStatus.OPEN, history.getFirst().fromStatus());
+        assertEquals(IncidentStatus.INVESTIGATING, history.getFirst().toStatus());
+        assertEquals(IncidentStatus.INVESTIGATING, history.getLast().fromStatus());
+        assertEquals(IncidentStatus.IDENTIFIED, history.getLast().toStatus());
+        assertTrue(history.getFirst().id() < history.getLast().id());
+        assertEquals(service.findByCode(first.code()).updatedAt(), history.getLast().changedAt());
+        assertEquals(1, service.findStatusHistory(other.code()).size());
+        assertThrows(IncidentNotFoundException.class,
+                () -> service.findStatusHistory("missing-" + UUID.randomUUID()));
+    }
+
+    @Test
     void rollsBackStatusAndHistoryTogether() {
         var created = service.create(request());
         var before = service.findByCode(created.code());

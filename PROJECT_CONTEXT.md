@@ -26,6 +26,8 @@ Stack atual: Java 21, Spring Boot 4.1.1, Maven, PostgreSQL, JPA, Flyway e Bean V
   sem diferenciar caixa, com espacos externos removidos. Totais ja filtrados.
 - Historico persistido em cada transicao valida, com status anterior/novo e data
   igual a updatedAt. Migration V3; status e historico compartilham a transacao.
+- GET /api/incidents/{code}/status-history consulta as transicoes por ID crescente.
+  Sem transicoes retorna []; codigo inexistente retorna 404; nao recria eventos antigos.
 
 ## Prioridades
 
@@ -144,11 +146,17 @@ descartar o banco temporario ao terminar.
 O workflow .github/workflows/ci.yml executa verify em Java 21 com PostgreSQL 18
 isolado em pushes para main e pull requests; publica os relatorios de testes.
 Confirmar o resultado do workflow no GitHub antes de considerar o build aprovado.
-Paginacao e filtros implementados em 2026-12-15. Proxima entrega: historico de
-transicoes gravado na mesma transacao da mudanca de status.
+Paginacao e filtros implementados em 2026-12-15; historico de transicoes em
+2026-12-17, com gravacao transacional e endpoint de consulta.
+Proxima entrega: notas de investigacao por incidente, com validacao e ordenacao.
 O CI de 2026-12-11 foi confirmado como aprovado no GitHub antes desta entrega.
 Em 2026-12-15, Maven test passou com 75 testes e PostgreSQL 18.6 temporario,
 incluindo filtros combinados, totais filtrados, paginacao e desempate por ID.
 O banco temporario foi encerrado. Confirmar verify no CI desta publicacao.
+O CI da publicacao de 2026-12-15 foi confirmado como aprovado antes desta entrega.
+Em 2026-12-17, a gravacao do historico passou em 76 testes com PostgreSQL 18.6
+isolado, incluindo rollback conjunto e concorrencia sem eventos duplicados.
+Com o endpoint de consulta, a suite completa passou em 80 testes. O PostgreSQL
+temporario foi encerrado. Confirmar o empacotamento no CI desta publicacao.
 Se a execucao agendada nao enxergar o checkout Windows, relatar o bloqueio sem
 pausar automaticamente a rotina e sem declarar commits publicados.

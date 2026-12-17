@@ -5,6 +5,8 @@ import com.andrepereira.incidenthub.domain.IncidentStatusHistory;
 import com.andrepereira.incidenthub.repository.IncidentStatusHistoryRepository;
 import com.andrepereira.incidenthub.dto.CreateIncidentRequest;
 import com.andrepereira.incidenthub.dto.IncidentResponse;
+import com.andrepereira.incidenthub.dto.IncidentStatusHistoryResponse;
+import java.util.List;
 import com.andrepereira.incidenthub.dto.UpdateIncidentStatusRequest;
 import com.andrepereira.incidenthub.exception.IncidentNotFoundException;
 import com.andrepereira.incidenthub.repository.IncidentRepository;
@@ -85,6 +87,13 @@ public class IncidentService {
         incident.changeStatus(request.status());
         historyRepository.save(new IncidentStatusHistory(incident, previousStatus));
         return IncidentResponse.from(incident);
+    }
+
+    @Transactional(readOnly = true)
+    public List<IncidentStatusHistoryResponse> findStatusHistory(String code) {
+        Incident incident = getByCode(code);
+        return historyRepository.findByIncidentIdOrderByIdAsc(incident.getId()).stream()
+                .map(IncidentStatusHistoryResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
