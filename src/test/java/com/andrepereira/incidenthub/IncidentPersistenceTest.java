@@ -33,6 +33,21 @@ class IncidentPersistenceTest {
     @Autowired IncidentService service;
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired com.andrepereira.incidenthub.repository.IncidentStatusHistoryRepository historyRepository;
+
+    @Test
+    void rollsBackStatusAndHistoryTogether() {
+        var created = service.create(request());
+        var before = service.findByCode(created.code());
+        var transaction = new TransactionTemplate(transactionManager);
+        assertThrows(IllegalStateException.class, () -> transaction.executeWithoutResult(status -> {
+            service.updateStatus(created.code(), new UpdateIncidentStatusRequest(IncidentStatus.INVESTIGATING));
+            assertEquals(1, historyRepository.findByIncidentIdOrderByIdAsc(created.id()).size());
+            throw new IllegalStateException("Simulated failure after history insert");
+        }));
+        assertEquals(before, service.findByCode(created.code()));
+        assertTrue(historyRepository.findByIncidentIdOrderByIdAsc(created.id()).isEmpty());
+    }
 
     @Test
     void paginatesWithStableOrderingWhenCreationTimesMatch() {
@@ -120,6 +135,7 @@ class IncidentPersistenceTest {
     @Test
     void commitsLifecycleAndPreservesResolutionTimeAfterClosing() {
         var created = service.create(request());
+        assertTrue(historyRepository.findByIncidentIdOrderByIdAsc(created.id()).isEmpty());
         for (var status : new IncidentStatus[]{IncidentStatus.INVESTIGATING,
                 IncidentStatus.IDENTIFIED, IncidentStatus.MONITORING, IncidentStatus.RESOLVED}) {
             service.updateStatus(created.code(), new UpdateIncidentStatusRequest(status));
@@ -135,6 +151,16 @@ class IncidentPersistenceTest {
         assertThrows(InvalidIncidentStatusTransitionException.class,
                 () -> service.updateStatus(created.code(), new UpdateIncidentStatusRequest(IncidentStatus.OPEN)));
         assertEquals(closed, service.findByCode(created.code()));
+        var history = historyRepository.findByIncidentIdOrderByIdAsc(created.id());
+        assertEquals(5, history.size());
+        var statuses = IncidentStatus.values();
+        for (int index = 0; index < history.size(); index++) {
+            assertEquals(statuses[index], history.get(index).getFromStatus());
+            assertEquals(statuses[index + 1], history.get(index).getToStatus());
+            assertNotNull(history.get(index).getId());
+            if (index > 0) assertTrue(history.get(index).getId() > history.get(index - 1).getId());
+        }
+        assertEquals(closed.updatedAt(), history.getLast().getChangedAt());
     }
 
     @Test
@@ -175,5 +201,9 @@ class IncidentPersistenceTest {
             assertNotEquals(first.get(20, TimeUnit.SECONDS), second.get(20, TimeUnit.SECONDS));
         }
         assertEquals(IncidentStatus.INVESTIGATING, service.findByCode(created.code()).status());
+        var history = historyRepository.findByIncidentIdOrderByIdAsc(created.id());
+        assertEquals(1, history.size());
+        assertEquals(IncidentStatus.OPEN, history.getFirst().getFromStatus());
+        assertEquals(IncidentStatus.INVESTIGATING, history.getFirst().getToStatus());
     }
 }

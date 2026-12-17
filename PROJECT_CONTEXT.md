@@ -24,6 +24,8 @@ Stack atual: Java 21, Spring Boot 4.1.1, Maven, PostgreSQL, JPA, Flyway e Bean V
   Resposta com content e metadados; parametros invalidos retornam 400.
 - Filtros combinaveis por status, severity e affectedService; servico exato,
   sem diferenciar caixa, com espacos externos removidos. Totais ja filtrados.
+- Historico persistido em cada transicao valida, com status anterior/novo e data
+  igual a updatedAt. Migration V3; status e historico compartilham a transacao.
 
 ## Prioridades
 

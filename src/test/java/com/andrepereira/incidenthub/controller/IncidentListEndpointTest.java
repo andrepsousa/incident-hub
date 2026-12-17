@@ -36,7 +36,7 @@ class IncidentListEndpointTest {
                     }
                     throw new UnsupportedOperationException(method.getName());
                 });
-        mvc = MockMvcBuilders.standaloneSetup(new IncidentController(new IncidentService(repository)))
+        mvc = MockMvcBuilders.standaloneSetup(new IncidentController(new IncidentService(repository, null)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 

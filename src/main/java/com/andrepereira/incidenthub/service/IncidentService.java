@@ -1,6 +1,8 @@
 package com.andrepereira.incidenthub.service;
 
 import com.andrepereira.incidenthub.domain.Incident;
+import com.andrepereira.incidenthub.domain.IncidentStatusHistory;
+import com.andrepereira.incidenthub.repository.IncidentStatusHistoryRepository;
 import com.andrepereira.incidenthub.dto.CreateIncidentRequest;
 import com.andrepereira.incidenthub.dto.IncidentResponse;
 import com.andrepereira.incidenthub.dto.UpdateIncidentStatusRequest;
@@ -22,9 +24,11 @@ import java.time.Year;
 public class IncidentService {
 
     private final IncidentRepository incidentRepository;
+    private final IncidentStatusHistoryRepository historyRepository;
 
-    public IncidentService(IncidentRepository incidentRepository) {
+    public IncidentService(IncidentRepository incidentRepository, IncidentStatusHistoryRepository historyRepository) {
         this.incidentRepository = incidentRepository;
+        this.historyRepository = historyRepository;
     }
 
     @Transactional
@@ -77,7 +81,9 @@ public class IncidentService {
     public IncidentResponse updateStatus(String code, UpdateIncidentStatusRequest request) {
         Incident incident = incidentRepository.findByCodeForUpdate(code)
                 .orElseThrow(() -> new IncidentNotFoundException(code));
+        IncidentStatus previousStatus = incident.getStatus();
         incident.changeStatus(request.status());
+        historyRepository.save(new IncidentStatusHistory(incident, previousStatus));
         return IncidentResponse.from(incident);
     }
 

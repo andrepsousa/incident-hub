@@ -89,6 +89,12 @@ Cada mudança atualiza `updatedAt`. Ao entrar em `RESOLVED`, a aplicação preen
 `resolvedAt`, preservando esse valor ao fechar o incidente. `CLOSED` é terminal.
 As atualizações bloqueiam a linha durante a transação para serializar alterações concorrentes.
 
+Cada transição válida grava `fromStatus`, `toStatus` e `changedAt` no histórico,
+na mesma transação da atualização. Uma falha desfaz ambos; requisições inválidas
+e conflitos não geram entradas. `changedAt` corresponde ao `updatedAt` do incidente.
+O histórico começa com as transições efetuadas após a migration V3; não há
+reconstrução de mudanças anteriores nem entrada inicial para a criação em `OPEN`.
+
 | Situação | HTTP |
 | --- | --- |
 | Incidente inexistente | 404 |
