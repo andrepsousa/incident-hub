@@ -33,6 +33,9 @@ Stack atual: Java 21, Spring Boot 4.1.1, Maven, PostgreSQL, JPA, Flyway e Bean V
   ate 5000 caracteres, espacos externos removidos, ID e createdAt. Migration V4.
   Nao altera estado do incidente; permitido inclusive apos fechamento.
 
+- GET /api/incidents/{code}/notes lista notas paginadas (padrao 20, maximo 100),
+  ordenadas por createdAt/id ASC, totais por incidente e 404 para codigo ausente.
+
 ## Prioridades
 
 | Ordem | Entrega | Criterio de conclusao |
@@ -152,7 +155,7 @@ isolado em pushes para main e pull requests; publica os relatorios de testes.
 Confirmar o resultado do workflow no GitHub antes de considerar o build aprovado.
 Paginacao e filtros implementados em 2026-12-15; historico de transicoes em
 2026-12-17, com gravacao transacional e endpoint de consulta.
-Proxima entrega: notas de investigacao por incidente, com validacao e ordenacao.
+Proxima prioridade apos notas: documentacao da API com contratos e exemplos completos.
 O CI de 2026-12-11 foi confirmado como aprovado no GitHub antes desta entrega.
 Em 2026-12-15, Maven test passou com 75 testes e PostgreSQL 18.6 temporario,
 incluindo filtros combinados, totais filtrados, paginacao e desempate por ID.
@@ -162,15 +165,21 @@ Em 2026-12-17, a gravacao do historico passou em 76 testes com PostgreSQL 18.6
 isolado, incluindo rollback conjunto e concorrencia sem eventos duplicados.
 Com o endpoint de consulta, a suite completa passou em 80 testes. O PostgreSQL
 temporario foi encerrado. Confirmar o empacotamento no CI desta publicacao.
-Se a execucao agendada nao enxergar o checkout Windows, relatar o bloqueio sem
-pausar automaticamente a rotina e sem declarar commits publicados.
+Se o checkout Windows estiver ausente, usar checkout temporario do mesmo remoto
+e Java 21/PostgreSQL isolado ou PR draft com CI antes do fast-forward em main.
+Preservar o checkout original; nao declarar publicacao antes de confirmar a referencia.
 
 Em 2026-12-18, o CI anterior (run 50061035603) foi confirmado como aprovado.
 Checkout Windows indisponivel: desenvolvimento em checkout temporario Linux do mesmo
 remoto, preservando o original. Criacao de notas pronta para verificacao no CI com
 PostgreSQL 18; consulta ordenada e paginada e a proxima parte desta entrega.
 
-O primeiro CI das notas executou 91 testes e identificou uma comparacao incorreta
-entre timestamp em memoria (nanossegundos) e PostgreSQL (microssegundos). O teste
-passa a comparar o estado persistido antes e depois da nota, verificando os mesmos
-campos sem perder precisao por conversao. Main ainda nao foi alterada.
+Consulta de notas inclui testes de isolamento por incidente, paginas/totais, desempate
+por ID e prioridade da data na ordenacao. Teste adicional verifica notas apos CLOSED
+sem alterar resolucao ou historico. O Maven local nao baixou a distribuicao; a
+verificacao completa desta entrega depende do CI PostgreSQL 18 no PR draft.
+
+Criacao de notas e teste de preservacao do estado persistido aprovados no run
+50297120468: Maven verify completo, 91 testes, PostgreSQL 18 isolado e empacotamento.
+O teste compara duas leituras do banco para respeitar a precisao de microssegundos.
+A consulta paginada segue no mesmo PR, com verificacao propria antes da publicacao.

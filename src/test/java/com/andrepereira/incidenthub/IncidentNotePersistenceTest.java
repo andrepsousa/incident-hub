@@ -1,6 +1,7 @@
 package com.andrepereira.incidenthub;
 
 import com.andrepereira.incidenthub.domain.IncidentSeverity;
+import com.andrepereira.incidenthub.domain.IncidentStatus;
 import com.andrepereira.incidenthub.dto.*;
 import com.andrepereira.incidenthub.exception.IncidentNotFoundException;
 import com.andrepereira.incidenthub.service.*;
@@ -28,6 +29,49 @@ class IncidentNotePersistenceTest {
     private IncidentResponse incident() {
         return incidents.create(new CreateIncidentRequest("Investigation " + UUID.randomUUID(),
                 "Queue stopped", IncidentSeverity.P2_HIGH, "QueueHandler"));
+    }
+
+    @Test
+    void paginatesOnlyIncidentNotesWithIdTieBreaker() {
+        var first = incident();
+        var other = incident();
+        assertEquals(0, notes.findAll(first.code(), 0, 2).totalElements());
+        var one = notes.create(first.code(), new CreateIncidentNoteRequest("First observation"));
+        notes.create(other.code(), new CreateIncidentNoteRequest("Other incident"));
+        var two = notes.create(first.code(), new CreateIncidentNoteRequest("Second observation"));
+        var three = notes.create(first.code(), new CreateIncidentNoteRequest("Third observation"));
+        jdbc.update("update incident_notes set created_at = timestamp '2026-12-18 10:00:00' where incident_id = ?", first.id());
+        var page = notes.findAll(first.code(), 0, 2);
+        assertEquals(3, page.totalElements());
+        assertEquals(2, page.totalPages());
+        assertEquals(java.util.List.of(one.id(), two.id()), page.content().stream().map(IncidentNoteResponse::id).toList());
+        assertEquals(three.id(), notes.findAll(first.code(), 1, 2).content().getFirst().id());
+        assertTrue(notes.findAll(first.code(), 2, 2).content().isEmpty());
+        assertEquals(3, notes.findAll(first.code(), 2, 2).totalElements());
+        assertEquals(1, notes.findAll(other.code(), 0, 2).totalElements());
+        // Dates are the primary sort key; IDs only break ties.
+        jdbc.update("update incident_notes set created_at = timestamp '2026-12-17 10:00:00' where id = ?", three.id());
+        assertEquals(three.id(), notes.findAll(first.code(), 0, 2).content().getFirst().id());
+        assertThrows(IncidentNotFoundException.class, () -> notes.findAll("missing-" + UUID.randomUUID(), 0, 20));
+    }
+
+    @Test
+    void appendsNotesAfterClosureWithoutChangingResolution() {
+        var created = incident();
+        for (var status : new IncidentStatus[]{
+                IncidentStatus.INVESTIGATING,
+                IncidentStatus.IDENTIFIED,
+                IncidentStatus.MONITORING,
+                IncidentStatus.RESOLVED,
+                IncidentStatus.CLOSED}) {
+            incidents.updateStatus(created.code(), new UpdateIncidentStatusRequest(status));
+        }
+        var closed = incidents.findByCode(created.code());
+        var history = incidents.findStatusHistory(created.code());
+        notes.create(created.code(), new CreateIncidentNoteRequest("Post-incident observation"));
+        assertEquals(closed, incidents.findByCode(created.code()));
+        assertEquals(history, incidents.findStatusHistory(created.code()));
+        assertEquals("Post-incident observation", notes.findAll(created.code(), 0, 20).content().getFirst().content());
     }
 
     @Test

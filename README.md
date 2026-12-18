@@ -28,6 +28,8 @@ As migrations são executadas automaticamente. A aplicação usa a porta 8080.
 | GET | `/api/incidents/{code}` | Busca pelo código (200 ou 404) |
 | PATCH | `/api/incidents/{code}/status` | Atualiza o status (200) |
 | GET | `/api/incidents/{code}/status-history` | Consulta as transições registradas (200 ou 404) |
+| POST | `/api/incidents/{code}/notes` | Registra nota de investigação (201, 400 ou 404) |
+| GET | `/api/incidents/{code}/notes` | Consulta notas paginadas (200, 400 ou 404) |
 
 ### Consultar incidentes
 
@@ -125,6 +127,25 @@ Notas são acréscimos ao registro, permitidos em qualquer status, inclusive `CL
 Não alteram status, `updatedAt`, `resolvedAt` ou histórico de transições. Não há
 edição, remoção ou autoria identificada nesta versão; autenticação é uma etapa futura.
 Datas usam o mesmo formato local sem fuso dos demais endpoints.
+
+### Consultar notas
+
+`GET /api/incidents/{code}/notes?page=0&size=20` retorna `content`, `page`, `size`,
+`totalElements` e `totalPages`. A ordenação é cronológica por `createdAt ASC, id ASC`,
+com desempate estável por ID quando as datas coincidem. Os totais e os registros
+pertencem apenas ao incidente solicitado. Sem notas, `content` é `[]`; página além
+do final também retorna lista vazia, mantendo o total. Código inexistente retorna 404.
+A página começa em zero, o tamanho padrão é 20 e o limite é 100. Parâmetros
+inválidos ou offset acima do limite suportado retornam 400. Assim como na listagem
+de incidentes, consultas em momentos diferentes não constituem um snapshot.
+
+```powershell
+$body = @{ content = 'Logs conferidos; fila sem consumidores.' } | ConvertTo-Json
+Invoke-RestMethod -Method Post `
+    -Uri "http://localhost:8080/api/incidents/$($incident.code)/notes" `
+    -ContentType 'application/json; charset=utf-8' -Body $body
+Invoke-RestMethod "http://localhost:8080/api/incidents/$($incident.code)/notes?page=0&size=20"
+```
 
 ## Testes
 

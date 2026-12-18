@@ -1,6 +1,7 @@
 package com.andrepereira.incidenthub.controller;
 
 import com.andrepereira.incidenthub.dto.CreateIncidentNoteRequest;
+import com.andrepereira.incidenthub.dto.IncidentNotePageResponse;
 import com.andrepereira.incidenthub.dto.IncidentNoteResponse;
 import com.andrepereira.incidenthub.service.IncidentNoteService;
 import jakarta.validation.Valid;
@@ -15,6 +16,13 @@ public class IncidentNoteController {
 
     public IncidentNoteController(IncidentNoteService service) {
         this.service = service;
+    }
+
+    @GetMapping
+    public ResponseEntity<IncidentNotePageResponse> findAll(@PathVariable String code,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(service.findAll(code, page, size));
     }
 
     @PostMapping
