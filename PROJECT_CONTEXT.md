@@ -169,3 +169,8 @@ Em 2026-12-18, o CI anterior (run 50061035603) foi confirmado como aprovado.
 Checkout Windows indisponivel: desenvolvimento em checkout temporario Linux do mesmo
 remoto, preservando o original. Criacao de notas pronta para verificacao no CI com
 PostgreSQL 18; consulta ordenada e paginada e a proxima parte desta entrega.
+
+O primeiro CI das notas executou 91 testes e identificou uma comparacao incorreta
+entre timestamp em memoria (nanossegundos) e PostgreSQL (microssegundos). O teste
+passa a comparar o estado persistido antes e depois da nota, verificando os mesmos
+campos sem perder precisao por conversao. Main ainda nao foi alterada.

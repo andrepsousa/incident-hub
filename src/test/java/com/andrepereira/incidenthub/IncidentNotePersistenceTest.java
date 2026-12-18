@@ -33,13 +33,14 @@ class IncidentNotePersistenceTest {
     @Test
     void persistsNoteAndPreservesIncidentState() {
         var incident = incident();
+        var before = incidents.findByCode(incident.code());
         var note = notes.create(incident.code(), new CreateIncidentNoteRequest("  Reinício não resolveu.  "));
         assertNotNull(note.id());
         assertNotNull(note.createdAt());
         assertEquals("Reinício não resolveu.", note.content());
         assertEquals(note.content(), jdbc.queryForObject("select content from incident_notes where id = ?", String.class, note.id()));
         assertEquals(incident.id(), jdbc.queryForObject("select incident_id from incident_notes where id = ?", UUID.class, note.id()));
-        assertEquals(incident, incidents.findByCode(incident.code()));
+        assertEquals(before, incidents.findByCode(incident.code()));
         assertTrue(incidents.findStatusHistory(incident.code()).isEmpty());
     }
 
