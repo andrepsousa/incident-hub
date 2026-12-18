@@ -29,6 +29,10 @@ Stack atual: Java 21, Spring Boot 4.1.1, Maven, PostgreSQL, JPA, Flyway e Bean V
 - GET /api/incidents/{code}/status-history consulta as transicoes por ID crescente.
   Sem transicoes retorna []; codigo inexistente retorna 404; nao recria eventos antigos.
 
+- POST /api/incidents/{code}/notes registra notas imutaveis com conteudo obrigatorio
+  ate 5000 caracteres, espacos externos removidos, ID e createdAt. Migration V4.
+  Nao altera estado do incidente; permitido inclusive apos fechamento.
+
 ## Prioridades
 
 | Ordem | Entrega | Criterio de conclusao |
@@ -160,3 +164,8 @@ Com o endpoint de consulta, a suite completa passou em 80 testes. O PostgreSQL
 temporario foi encerrado. Confirmar o empacotamento no CI desta publicacao.
 Se a execucao agendada nao enxergar o checkout Windows, relatar o bloqueio sem
 pausar automaticamente a rotina e sem declarar commits publicados.
+
+Em 2026-12-18, o CI anterior (run 50061035603) foi confirmado como aprovado.
+Checkout Windows indisponivel: desenvolvimento em checkout temporario Linux do mesmo
+remoto, preservando o original. Criacao de notas pronta para verificacao no CI com
+PostgreSQL 18; consulta ordenada e paginada e a proxima parte desta entrega.

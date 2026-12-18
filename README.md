@@ -115,6 +115,17 @@ sem informação de fuso horário.
 | Salto, retrocesso ou repetição de status | 409 |
 | Status ausente/nulo, enum desconhecido ou JSON inválido | 400 |
 
+### Registrar notas de investigação
+
+`POST /api/incidents/{code}/notes` recebe `{"content":"Logs conferidos; fila sem consumidores."}`.
+Retorna 201 com `id`, `content` e `createdAt`. O conteúdo é obrigatório, não pode
+conter apenas espaços e tem limite de 5000 caracteres antes da remoção dos espaços
+externos. Dados inválidos retornam 400; incidente inexistente retorna 404.
+Notas são acréscimos ao registro, permitidos em qualquer status, inclusive `CLOSED`.
+Não alteram status, `updatedAt`, `resolvedAt` ou histórico de transições. Não há
+edição, remoção ou autoria identificada nesta versão; autenticação é uma etapa futura.
+Datas usam o mesmo formato local sem fuso dos demais endpoints.
+
 ## Testes
 
 Testes sem banco de dados:
