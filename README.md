@@ -28,6 +28,9 @@ compatível com OpenAPI para explorar os sete endpoints, corpos, enums e respost
 O servidor `/` usa a mesma origem da aplicação; para clientes externos, configure
 `http://localhost:8080` ou o endereço real do ambiente. Não há Swagger UI embutido.
 
+O [guia de uso e verificação](docs/API.md) apresenta um ciclo completo em PowerShell,
+formas de resposta, erros e alcance dos testes HTTP.
+
 O contrato é mantido junto ao código. A API atual não exige autenticação e não
 identifica autores das notas. Datas são locais e sem fuso; o contrato não as apresenta
 como instantes RFC 3339. Respostas de erro usam `timestamp`, `status`, `error`,

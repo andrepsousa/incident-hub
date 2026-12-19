@@ -155,8 +155,8 @@ isolado em pushes para main e pull requests; publica os relatorios de testes.
 Confirmar o resultado do workflow no GitHub antes de considerar o build aprovado.
 Paginacao e filtros implementados em 2026-12-15; historico de transicoes em
 2026-12-17, com gravacao transacional e endpoint de consulta.
-Prioridade atual: concluir documentacao da API, incluindo contrato e exemplos verificados.
-Depois, autenticacao e autorizacao.
+Documentacao da API: contrato OpenAPI e guia docs/API.md com exemplos verificados.
+Proxima prioridade: autenticacao e autorizacao, incluindo autoria e acesso negado.
 O CI de 2026-12-11 foi confirmado como aprovado no GitHub antes desta entrega.
 Em 2026-12-15, Maven test passou com 75 testes e PostgreSQL 18.6 temporario,
 incluindo filtros combinados, totais filtrados, paginacao e desempate por ID.
@@ -195,3 +195,12 @@ servido em GET /openapi.json. Documenta os sete endpoints atuais, paginacao,
 filtros, limites, erros e datas locais sem fuso; nenhuma autenticacao ficticia.
 Testes de consistencia conferem rotas, enums, DTOs e referencias locais do contrato.
 Verificacao completa desta entrega sera feita pelo workflow com PostgreSQL isolado.
+
+Contrato e consistencia aprovados no CI 50487622930 em 2026-12-19:
+Maven verify completo com 107 testes, migrations e empacotamento.
+Segunda entrega: IncidentHttpContractTest verifica o contrato servido e os exemplos
+no contexto HTTP completo com servicos/repositorios reais e PostgreSQL isolado.
+Cobre criacao, filtros, notas, ciclo completo, historico, estado preservado e erros.
+Guia docs/API.md documenta o percurso PowerShell, formatos, precisao temporal e
+limites da verificacao (MockMvc sem socket; nao e um validador OpenAPI generico).
+Confirmar o CI desta segunda entrega e a referencia remota antes de declarar publicacao.
