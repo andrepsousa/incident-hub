@@ -155,7 +155,8 @@ isolado em pushes para main e pull requests; publica os relatorios de testes.
 Confirmar o resultado do workflow no GitHub antes de considerar o build aprovado.
 Paginacao e filtros implementados em 2026-12-15; historico de transicoes em
 2026-12-17, com gravacao transacional e endpoint de consulta.
-Proxima prioridade apos notas: documentacao da API com contratos e exemplos completos.
+Prioridade atual: concluir documentacao da API, incluindo contrato e exemplos verificados.
+Depois, autenticacao e autorizacao.
 O CI de 2026-12-11 foi confirmado como aprovado no GitHub antes desta entrega.
 Em 2026-12-15, Maven test passou com 75 testes e PostgreSQL 18.6 temporario,
 incluindo filtros combinados, totais filtrados, paginacao e desempate por ID.
@@ -183,3 +184,14 @@ Criacao de notas e teste de preservacao do estado persistido aprovados no run
 50297120468: Maven verify completo, 91 testes, PostgreSQL 18 isolado e empacotamento.
 O teste compara duas leituras do banco para respeitar a precisao de microssegundos.
 A consulta paginada segue no mesmo PR, com verificacao propria antes da publicacao.
+
+Em 2026-12-19, main confirmada em b7b2387 e CI 50297593778 aprovado:
+104 testes, quatro migrations e empacotamento em Java 21/PostgreSQL 18.7 isolado.
+Notas de investigacao concluidas em 2026-12-18; nao repetir essa entrega.
+O checkout Windows segue indisponivel; foi reutilizado o checkout temporario Linux
+limpo do mesmo remoto, com fetch e merge --ff-only antes de editar.
+Contrato OpenAPI 3.0.3 adicionado em src/main/resources/static/openapi.json,
+servido em GET /openapi.json. Documenta os sete endpoints atuais, paginacao,
+filtros, limites, erros e datas locais sem fuso; nenhuma autenticacao ficticia.
+Testes de consistencia conferem rotas, enums, DTOs e referencias locais do contrato.
+Verificacao completa desta entrega sera feita pelo workflow com PostgreSQL isolado.

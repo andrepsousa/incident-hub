@@ -19,6 +19,21 @@ $env:DB_PASSWORD = Read-Host 'Senha do banco' -MaskInput
 
 As migrations são executadas automaticamente. A aplicação usa a porta 8080.
 
+## Contrato da API
+
+O contrato [OpenAPI 3.0.3](https://spec.openapis.org/oas/v3.0.3.html) está em
+[src/main/resources/static/openapi.json](src/main/resources/static/openapi.json)
+e é servido pela aplicação em `GET /openapi.json`. Importe o arquivo em uma ferramenta
+compatível com OpenAPI para explorar os sete endpoints, corpos, enums e respostas.
+O servidor `/` usa a mesma origem da aplicação; para clientes externos, configure
+`http://localhost:8080` ou o endereço real do ambiente. Não há Swagger UI embutido.
+
+O contrato é mantido junto ao código. A API atual não exige autenticação e não
+identifica autores das notas. Datas são locais e sem fuso; o contrato não as apresenta
+como instantes RFC 3339. Respostas de erro usam `timestamp`, `status`, `error`,
+`message` e `path`; erros de validação também incluem `fields` por campo.
+As mensagens podem ser localizadas: clientes devem usar status HTTP e nomes dos campos.
+
 ## Endpoints
 
 | Método | Caminho | Resultado |

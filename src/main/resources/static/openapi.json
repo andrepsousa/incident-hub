@@ -1,0 +1,734 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "IncidentHub API",
+    "version": "0.0.1",
+    "description": "Gestão de incidentes de sistemas e notas de investigação. Versão atual sem autenticação: não exige credenciais e não identifica autores. Contrato mantido manualmente e conferido por testes; não inclui endpoints futuros.",
+    "contact": {
+      "name": "André Pereira",
+      "url": "https://github.com/andrepsousa/incident-hub"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Mesma origem da aplicação; padrão local http://localhost:8080."
+    }
+  ],
+  "security": [],
+  "tags": [
+    {
+      "name": "Incidents",
+      "description": "Criação, investigação e ciclo operacional de incidentes."
+    }
+  ],
+  "paths": {
+    "/api/incidents": {
+      "post": {
+        "operationId": "createIncident",
+        "summary": "Criar incidente em OPEN",
+        "tags": [
+          "Incidents"
+        ],
+        "responses": {
+          "201": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON, valor, conteúdo ou parâmetro inválido. Erros de validação podem incluir fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentRequest"
+              },
+              "example": {
+                "title": "QueueHandler sem consumir mensagens",
+                "description": "Fila acumulando mensagens desde o inicio do turno.",
+                "severity": "P2_HIGH",
+                "affectedService": "QueueHandler"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listIncidents",
+        "summary": "Listar incidentes com paginação e filtros combináveis",
+        "tags": [
+          "Incidents"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON, valor, conteúdo ou parâmetro inválido. Erros de validação podem incluir fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/Size"
+          },
+          {
+            "$ref": "#/components/parameters/Status"
+          },
+          {
+            "$ref": "#/components/parameters/Severity"
+          },
+          {
+            "$ref": "#/components/parameters/AffectedService"
+          }
+        ],
+        "description": "Ordenação fixa createdAt DESC, id DESC. Totais já filtrados. Página além do final: content vazio e totais preservados. Paginação por offset não cria snapshot entre consultas."
+      }
+    },
+    "/api/incidents/{code}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Code"
+        }
+      ],
+      "get": {
+        "operationId": "getIncident",
+        "summary": "Buscar incidente pelo código",
+        "tags": [
+          "Incidents"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Código de incidente inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{code}/status": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Code"
+        }
+      ],
+      "patch": {
+        "operationId": "updateIncidentStatus",
+        "summary": "Avançar uma etapa do ciclo de status",
+        "tags": [
+          "Incidents"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON, valor, conteúdo ou parâmetro inválido. Erros de validação podem incluir fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Código de incidente inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Transição de status não permitida: salto, retrocesso ou repetição.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIncidentStatusRequest"
+              },
+              "example": {
+                "status": "INVESTIGATING"
+              }
+            }
+          }
+        },
+        "description": "Fluxo único: OPEN → INVESTIGATING → IDENTIFIED → MONITORING → RESOLVED → CLOSED. CLOSED é terminal. Atualiza updatedAt; preenche resolvedAt em RESOLVED. Grava histórico na mesma transação; bloqueio de linha serializa alterações concorrentes."
+      }
+    },
+    "/api/incidents/{code}/status-history": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Code"
+        }
+      ],
+      "get": {
+        "operationId": "getIncidentStatusHistory",
+        "tags": [
+          "Incidents"
+        ],
+        "summary": "Consultar histórico de transições",
+        "description": "Array em ordem de ID crescente. Sem transições: []. Sem evento inicial OPEN nem reconstrução anterior à migration V3. Cada changedAt equivale ao updatedAt da transição. No máximo cinco eventos no fluxo atual, sem paginação.",
+        "responses": {
+          "200": {
+            "description": "Transições registradas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IncidentStatusHistoryResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Código de incidente inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidents/{code}/notes": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Code"
+        }
+      ],
+      "post": {
+        "operationId": "createIncidentNote",
+        "summary": "Registrar nota de investigação",
+        "tags": [
+          "Incidents"
+        ],
+        "responses": {
+          "201": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentNoteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON, valor, conteúdo ou parâmetro inválido. Erros de validação podem incluir fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Código de incidente inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIncidentNoteRequest"
+              },
+              "example": {
+                "content": "Logs conferidos; fila sem consumidores."
+              }
+            }
+          }
+        },
+        "description": "Acréscimo imutável permitido em qualquer status, inclusive CLOSED. Remove espaços externos; não altera status, updatedAt, resolvedAt ou histórico. Sem edição, remoção ou autoria identificada nesta versão."
+      },
+      "get": {
+        "operationId": "listIncidentNotes",
+        "summary": "Consultar notas do incidente",
+        "tags": [
+          "Incidents"
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentNotePageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON, valor, conteúdo ou parâmetro inválido. Erros de validação podem incluir fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Código de incidente inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/Size"
+          }
+        ],
+        "description": "Ordenação fixa createdAt ASC, id ASC. Totais restritos ao incidente. Sem notas ou página além do final: content vazio. Paginação por offset não cria snapshot entre consultas."
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "IncidentStatus": {
+        "type": "string",
+        "enum": [
+          "OPEN",
+          "INVESTIGATING",
+          "IDENTIFIED",
+          "MONITORING",
+          "RESOLVED",
+          "CLOSED"
+        ]
+      },
+      "IncidentSeverity": {
+        "type": "string",
+        "enum": [
+          "P1_CRITICAL",
+          "P2_HIGH",
+          "P3_MEDIUM",
+          "P4_LOW"
+        ]
+      },
+      "LocalTimestamp": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?$",
+        "description": "Data/hora local sem offset nem fuso. Não é um instante RFC 3339. PostgreSQL persiste microssegundos; respostas antes da releitura podem conter nanossegundos.",
+        "example": "2026-12-19T09:30:00.123456"
+      },
+      "CreateIncidentRequest": {
+        "type": "object",
+        "required": [
+          "title",
+          "description",
+          "severity",
+          "affectedService"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "Obrigatório; rejeita conteúdo vazio ou somente espaços. Limite validado no texto recebido (unidades UTF-16 Java)."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "Obrigatório; rejeita conteúdo vazio ou somente espaços. Limite validado no texto recebido (unidades UTF-16 Java)."
+          },
+          "severity": {
+            "$ref": "#/components/schemas/IncidentSeverity"
+          },
+          "affectedService": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "Obrigatório; rejeita conteúdo vazio ou somente espaços. Limite validado no texto recebido (unidades UTF-16 Java)."
+          }
+        }
+      },
+      "UpdateIncidentStatusRequest": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          }
+        }
+      },
+      "CreateIncidentNoteRequest": {
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "description": "Obrigatório; rejeita conteúdo vazio ou somente espaços. Limite validado no texto recebido (unidades UTF-16 Java)."
+          }
+        }
+      },
+      "IncidentResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "title",
+          "description",
+          "severity",
+          "status",
+          "affectedService",
+          "createdAt",
+          "updatedAt",
+          "resolvedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "INC-2026-00001",
+            "description": "Código sequencial global com ano de criação; sequência não reinicia por ano e pode ter lacunas."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "severity": {
+            "$ref": "#/components/schemas/IncidentSeverity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          },
+          "affectedService": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/LocalTimestamp"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/LocalTimestamp"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Mesmo formato local de LocalTimestamp; null antes de RESOLVED, preservado ao fechar.",
+            "example": null
+          }
+        }
+      },
+      "IncidentNoteResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "content",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 5000,
+            "description": "Espaços externos removidos; quebras de linha internas preservadas."
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/LocalTimestamp"
+          }
+        }
+      },
+      "IncidentStatusHistoryResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "fromStatus",
+          "toStatus",
+          "changedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fromStatus": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          },
+          "toStatus": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          },
+          "changedAt": {
+            "$ref": "#/components/schemas/LocalTimestamp"
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "timestamp",
+          "status",
+          "error",
+          "message",
+          "path"
+        ],
+        "properties": {
+          "timestamp": {
+            "$ref": "#/components/schemas/LocalTimestamp"
+          },
+          "status": {
+            "type": "integer",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          },
+          "message": {
+            "type": "string",
+            "example": "Validation failed"
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/incidents"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Presente nos erros de Bean Validation; mensagens não são contrato estável e podem ser localizadas."
+          }
+        }
+      },
+      "IncidentPageResponse": {
+        "type": "object",
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "IncidentNotePageResponse": {
+        "type": "object",
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentNoteResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "parameters": {
+      "Code": {
+        "name": "code",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Código retornado na criação. Código desconhecido retorna 404."
+      },
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647,
+          "default": 0
+        },
+        "description": "Página em base zero. page × size não pode exceder 2147483647 (400)."
+      },
+      "Size": {
+        "name": "size",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "Status": {
+        "name": "status",
+        "in": "query",
+        "schema": {
+          "$ref": "#/components/schemas/IncidentStatus"
+        },
+        "description": "Correspondência exata com o enum, diferenciando caixa. Combinado por AND."
+      },
+      "Severity": {
+        "name": "severity",
+        "in": "query",
+        "schema": {
+          "$ref": "#/components/schemas/IncidentSeverity"
+        },
+        "description": "Correspondência exata com o enum, diferenciando caixa. Combinado por AND."
+      },
+      "AffectedService": {
+        "name": "affectedService",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Comparação exata sem diferenciar caixa; remove espaços externos. Deve ter 1 a 100 caracteres após remoção; caso contrário 400. Combinado por AND."
+      }
+    }
+  }
+}
