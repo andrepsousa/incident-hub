@@ -3,7 +3,7 @@
   "info": {
     "title": "IncidentHub API",
     "version": "0.0.1",
-    "description": "Gestão de incidentes. HTTP Basic obrigatório em /api/**; credenciais externas BCrypt. Proteção CSRF de sessão em escritas. Use HTTPS fora do desenvolvimento local. Notas ainda não registram autoria.",
+    "description": "Gestão de incidentes. HTTP Basic obrigatório: VIEWER consulta; OPERATOR consulta e altera. Credenciais externas BCrypt. CSRF em escritas. Use HTTPS fora do localhost. Notas ainda sem autoria individual.",
     "contact": {
       "name": "André Pereira",
       "url": "https://github.com/andrepsousa/incident-hub"
@@ -106,6 +106,9 @@
             },
             "description": "Obter em GET /api/csrf autenticado; reenviar com o mesmo cookie de sessão. Ausência/invalidez retorna 403, inclusive sem credenciais."
           }
+        ],
+        "x-required-roles": [
+          "OPERATOR"
         ]
       },
       "get": {
@@ -173,7 +176,11 @@
             "$ref": "#/components/parameters/AffectedService"
           }
         ],
-        "description": "Ordenação fixa createdAt DESC, id DESC. Totais já filtrados. Página além do final: content vazio e totais preservados. Paginação por offset não cria snapshot entre consultas."
+        "description": "Ordenação fixa createdAt DESC, id DESC. Totais já filtrados. Página além do final: content vazio e totais preservados. Paginação por offset não cria snapshot entre consultas.",
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ]
       }
     },
     "/api/incidents/{code}": {
@@ -229,7 +236,11 @@
               }
             }
           }
-        }
+        },
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ]
       }
     },
     "/api/incidents/{code}/status": {
@@ -330,6 +341,9 @@
             },
             "description": "Obter em GET /api/csrf autenticado; reenviar com o mesmo cookie de sessão. Ausência/invalidez retorna 403, inclusive sem credenciais."
           }
+        ],
+        "x-required-roles": [
+          "OPERATOR"
         ]
       }
     },
@@ -390,7 +404,11 @@
               }
             }
           }
-        }
+        },
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ]
       }
     },
     "/api/incidents/{code}/notes": {
@@ -481,6 +499,9 @@
             },
             "description": "Obter em GET /api/csrf autenticado; reenviar com o mesmo cookie de sessão. Ausência/invalidez retorna 403, inclusive sem credenciais."
           }
+        ],
+        "x-required-roles": [
+          "OPERATOR"
         ]
       },
       "get": {
@@ -549,7 +570,11 @@
             "$ref": "#/components/parameters/Size"
           }
         ],
-        "description": "Ordenação fixa createdAt ASC, id ASC. Totais restritos ao incidente. Sem notas ou página além do final: content vazio. Paginação por offset não cria snapshot entre consultas."
+        "description": "Ordenação fixa createdAt ASC, id ASC. Totais restritos ao incidente. Sem notas ou página além do final: content vazio. Paginação por offset não cria snapshot entre consultas.",
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ]
       }
     },
     "/api/csrf": {
@@ -580,7 +605,11 @@
               }
             }
           }
-        }
+        },
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ]
       }
     }
   },
@@ -967,7 +996,7 @@
       "basicAuth": {
         "type": "http",
         "scheme": "basic",
-        "description": "Enviar credenciais em cada requisição. HTTPS obrigatório fora do localhost. Cookie de sessão armazena apenas o token CSRF, não autenticação."
+        "description": "Enviar credenciais em cada requisição. HTTPS obrigatório fora do localhost. Cookie de sessão armazena apenas o token CSRF, não autenticação. VIEWER: GET; OPERATOR: GET/POST/PATCH nos caminhos explicitamente permitidos."
       }
     }
   }

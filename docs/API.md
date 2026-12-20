@@ -134,4 +134,5 @@ socket HTTP externo e não substitui um teste de proxy, TLS ou infraestrutura.
 Execute com Maven wrapper e `TEST_DB_*` apontando para um banco vazio isolado,
 conforme o README. O CI já fornece esse banco e executa `verify` completo.
 Os testes HTTP incluem a cadeia real de segurança, credenciais de teste e tokens
-CSRF obtidos pelo endpoint. Permissões detalhadas e autoria seguem no roadmap.
+CSRF obtidos pelo endpoint. As contas VIEWER podem consultar; somente OPERATOR escreve com CSRF.
+Autoria individual das notas e gestão de usuários seguem no roadmap.

@@ -105,6 +105,50 @@ class SecurityHttpTest {
         assertEquals(1, jdbc.queryForObject("select count(*) from incidents where code = ?", Integer.class, code));
     }
 
+
+    @Test
+    void viewerCanReadButCannotMutateEvenWithRealCsrfAndForgedRoleHeader() throws Exception {
+        var created = mvc.perform(post("/api/incidents").header("Authorization", BASIC).session(session).header(header, token)
+                .contentType("application/json").content(BODY)).andExpect(status().isCreated()).andReturn();
+        String path = "/api/incidents/" + json.readTree(created.getResponse().getContentAsString()).path("code").asString();
+        String viewer = basic("viewer-test", "test-viewer-only");
+        var csrfResult = mvc.perform(get("/api/csrf").header("Authorization", viewer))
+                .andExpect(status().isOk()).andReturn();
+        var viewerSession = (MockHttpSession) csrfResult.getRequest().getSession(false);
+        var csrf = json.readTree(csrfResult.getResponse().getContentAsString());
+        String csrfName = csrf.path("headerName").asString();
+        String csrfValue = csrf.path("token").asString();
+        var before = mvc.perform(get(path).header("Authorization", viewer)).andExpect(status().isOk()).andReturn();
+        mvc.perform(get("/api/incidents").header("Authorization", viewer)).andExpect(status().isOk());
+        mvc.perform(get(path + "/notes").header("Authorization", viewer)).andExpect(status().isOk());
+        mvc.perform(get(path + "/status-history").header("Authorization", viewer)).andExpect(status().isOk());
+        long countBefore = count();
+        mvc.perform(post("/api/incidents").header("Authorization", viewer).session(viewerSession).header(csrfName, csrfValue)
+                .contentType("application/json").content(BODY)).andExpect(status().isForbidden());
+        mvc.perform(patch(path + "/status").header("Authorization", viewer).session(viewerSession).header(csrfName, csrfValue)
+                .header("X-Role", "OPERATOR").contentType("application/json").content("{\"status\":\"INVESTIGATING\"}"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.status").value(403));
+        mvc.perform(post(path + "/notes").header("Authorization", viewer).session(viewerSession).header(csrfName, csrfValue)
+                .contentType("application/json").content("{\"content\":\"Not allowed\"}"))
+                .andExpect(status().isForbidden());
+        assertEquals(countBefore, count());
+        var after = mvc.perform(get(path).header("Authorization", BASIC)).andExpect(status().isOk()).andReturn();
+        assertEquals(json.readTree(before.getResponse().getContentAsString()), json.readTree(after.getResponse().getContentAsString()));
+        assertEquals(0, jdbc.queryForObject("select count(*) from incident_notes n join incidents i on i.id=n.incident_id where i.code=?",
+                Integer.class, json.readTree(created.getResponse().getContentAsString()).path("code").asString()));
+        mvc.perform(get(path + "/status-history").header("Authorization", viewer))
+                .andExpect(status().isOk()).andExpect(content().json("[]"));
+    }
+
+    @Test
+    void operatorCannotUseUnlistedPathsOrMethods() throws Exception {
+        long before = count();
+        mvc.perform(get("/api/admin").header("Authorization", BASIC)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/incidents/unknown").header("Authorization", BASIC).session(session).header(header, token))
+                .andExpect(status().isForbidden());
+        assertEquals(before, count());
+    }
+
     private long count() { return jdbc.queryForObject("select count(*) from incidents", Long.class); }
     private static String basic(String user, String password) {
         return "Basic " + Base64.getEncoder().encodeToString((user + ":" + password)

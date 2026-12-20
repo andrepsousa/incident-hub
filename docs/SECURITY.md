@@ -1,7 +1,9 @@
 # Credenciais e proteção de escritas
 
 `/api/**` exige HTTP Basic em cada requisição. Configure `APP_OPERATOR_USERNAME`
-e `APP_OPERATOR_PASSWORD_HASH` no ambiente antes de iniciar. O hash deve usar BCrypt
+e `APP_OPERATOR_PASSWORD_HASH`, além de `APP_VIEWER_USERNAME` e
+`APP_VIEWER_PASSWORD_HASH`, no ambiente antes de iniciar. Os nomes devem ser
+distintos, inclusive ignorando maiúsculas/minúsculas. O hash deve usar BCrypt
 com custo entre 10 e 16. Não use uma senha em texto puro nesse campo. A aplicação
 não gera senha padrão e falha na inicialização com configuração ausente ou inválida.
 O hash é um segredo: não o versione nem cole em logs. Os testes têm credenciais
@@ -46,7 +48,19 @@ antes da autenticação de escritas: um POST anônimo sem token pode retornar 40
 Mensagens não revelam se o usuário existe. Não envie credenciais ao importar o
 contrato em serviços de terceiros.
 
-Esta primeira etapa configura uma conta de operador pelo ambiente. Contas individuais,
+## Permissões
+
+| Conta | Consultar incidentes/notas/histórico | Criar incidente/nota e alterar status |
+| --- | --- | --- |
+| VIEWER | Sim | Não (403, inclusive com CSRF válido) |
+| OPERATOR | Sim | Sim, com CSRF válido |
+
+Ambas obtêm tokens em GET /api/csrf. Os perfis são definidos no servidor e não
+podem ser enviados em cabeçalhos do cliente. Caminhos e métodos não listados são
+negados por padrão. HEAD é permitido nas consultas de incidentes. A autorização
+é aplicada na fronteira HTTP; não há tarefas internas expostas ao cliente.
+
+Esta etapa configura duas contas por ambiente. Contas individuais,
 autoria de notas, gestão de usuários e limitação de tentativas seguem no roadmap.
 Os testes de HTTP usam a cadeia real de filtros, BCrypt e tokens de sessão reais;
-confiram 401/403 e verificam que gravações negadas não alteram o banco isolado.
+conferem 401/403 e verificam que gravações negadas não alteram o banco isolado.

@@ -213,3 +213,16 @@ cookie de sessao apenas para o token; credenciais exigidas em cada requisicao.
 Erros 401/403 em JSON e OpenAPI/documentacao atualizados. O contrato segue publico.
 Testes HTTP passam pela cadeia de filtros real; persistencia e concorrencia continuam
 exigindo PostgreSQL isolado. Proxima parte: permissoes de leitor e operador.
+
+Segunda etapa de 2026-12-20: conta VIEWER externa para consultas, OPERATOR para
+escritas. As duas contas exigem hashes BCrypt e nomes distintos ignorando caixa.
+Autorizacao explicita por caminho/metodo, com negacao padrao para outras rotas.
+Testes de leitor usam credenciais e CSRF reais e verificam 403 sem efeitos em
+incidentes, notas e historico, mesmo com cabecalho de perfil forjado. O operador
+mantem o ciclo HTTP completo coberto. Credenciais de fixture apenas no perfil test.
+Proxima entrega dentro de seguranca: autoria individual de notas e ciclo de contas;
+operacao reproduzivel segue depois, conforme o roadmap.
+
+Primeira etapa aprovada no CI 50625966391: Maven verify completo com 119 testes,
+PostgreSQL 18.7 isolado, quatro migrations e empacotamento. Confirmar o CI
+da etapa de permissoes antes do fast-forward em main.

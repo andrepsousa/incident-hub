@@ -15,7 +15,9 @@ $env:DB_URL = 'jdbc:postgresql://localhost:5433/incidenthub'
 $env:DB_USERNAME = 'incidenthub_user'
 $env:DB_PASSWORD = Read-Host 'Senha do banco' -MaskInput
 $env:APP_OPERATOR_USERNAME = 'andre'
-$env:APP_OPERATOR_PASSWORD_HASH = Read-Host 'Hash BCrypt da senha (custo 10 a 16)'
+$env:APP_OPERATOR_PASSWORD_HASH = Read-Host 'Hash BCrypt da senha de operador (custo 10 a 16)'
+$env:APP_VIEWER_USERNAME = 'leitor'
+$env:APP_VIEWER_PASSWORD_HASH = Read-Host 'Hash BCrypt da senha de leitor (custo 10 a 16)'
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -43,7 +45,9 @@ As mensagens podem ser localizadas: clientes devem usar status HTTP e nomes dos 
 ## Autenticação
 
 Mudança de contrato: chamadas a `/api/**` agora exigem HTTP Basic em cada requisição.
-Configure usuário e hash BCrypt por ambiente; não há credenciais padrão. Use HTTPS
+Configure as duas contas e hashes BCrypt por ambiente; não há credenciais padrão.
+VIEWER pode consultar incidentes, notas e histórico; OPERATOR também cria incidentes,
+registra notas e avança status. Outras rotas e métodos são negados por padrão. Use HTTPS
 fora do desenvolvimento local. Obtenha `GET /api/csrf` autenticado antes de escrever,
 preserve o cookie de sessão e envie o token no cabeçalho informado. Token ausente
 ou inválido retorna 403; credenciais ausentes/inválidas retornam 401 quando a

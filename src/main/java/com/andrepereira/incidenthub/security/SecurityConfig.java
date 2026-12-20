@@ -4,6 +4,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
@@ -23,16 +24,24 @@ public class SecurityConfig {
     @Bean
     UserDetailsService userDetailsService(SecurityUsersProperties properties) {
         var account = properties.operator();
-        return new InMemoryUserDetailsManager(User.withUsername(account.username())
-                .password(account.passwordHash()).roles("OPERATOR").build());
+        var viewer = properties.viewer();
+        return new InMemoryUserDetailsManager(
+                User.withUsername(account.username()).password(account.passwordHash()).roles("OPERATOR").build(),
+                User.withUsername(viewer.username()).password(viewer.passwordHash()).roles("VIEWER").build());
     }
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrorHandler errors) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/openapi.json").permitAll()
-                        .requestMatchers("/api/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/openapi.json").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/openapi.json").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/csrf", "/api/incidents", "/api/incidents/*",
+                                "/api/incidents/*/notes", "/api/incidents/*/status-history").hasAnyRole("VIEWER", "OPERATOR")
+                        .requestMatchers(HttpMethod.HEAD, "/api/incidents", "/api/incidents/*",
+                                "/api/incidents/*/notes", "/api/incidents/*/status-history").hasAnyRole("VIEWER", "OPERATOR")
+                        .requestMatchers(HttpMethod.POST, "/api/incidents", "/api/incidents/*/notes").hasRole("OPERATOR")
+                        .requestMatchers(HttpMethod.PATCH, "/api/incidents/*/status").hasRole("OPERATOR")
                         .anyRequest().denyAll())
                 .httpBasic(basic -> basic.authenticationEntryPoint(errors))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(errors).accessDeniedHandler(errors))
