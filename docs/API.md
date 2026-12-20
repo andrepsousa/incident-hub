@@ -2,17 +2,28 @@
 
 Contrato importável: [openapi.json](../src/main/resources/static/openapi.json).
 Com a aplicação iniciada, o mesmo arquivo está disponível em
-`http://localhost:8080/openapi.json`. A API atual não exige credenciais.
+`http://localhost:8080/openapi.json`. A API exige HTTP Basic e proteção CSRF nas escritas.
+Configure as credenciais conforme [SECURITY.md](SECURITY.md).
 
 ## Percurso completo em PowerShell
 
-Inicie a aplicação conforme o README. Estes comandos criam um incidente novo,
+Use PowerShell 7 e inicie a aplicação conforme o README. Estes comandos criam um incidente novo,
 registram uma observação, avançam cada etapa do ciclo e consultam o resultado.
 Use um ambiente de demonstração: o percurso grava dados persistentes.
 Os códigos e IDs são retornados pelo servidor, portanto não reutilize um código fixo.
 
 ```powershell
 $base = 'http://localhost:8080'
+$credential = Get-Credential -UserName $env:APP_OPERATOR_USERNAME
+$session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$auth = @{
+    Authentication = 'Basic'
+    Credential = $credential
+    WebSession = $session
+    AllowUnencryptedAuthentication = $true # Somente localhost; use HTTPS fora dele.
+}
+$csrf = Invoke-RestMethod -Uri "$base/api/csrf" @auth
+$auth.Headers = @{ $csrf.headerName = $csrf.token }
 $body = @{
     title = 'QueueHandler sem consumir mensagens'
     description = 'Fila acumulando mensagens desde o inicio do turno.'
@@ -20,24 +31,24 @@ $body = @{
     affectedService = 'QueueHandler'
 } | ConvertTo-Json
 
-$incident = Invoke-RestMethod -Method Post -Uri "$base/api/incidents" `
+$incident = Invoke-RestMethod @auth -Method Post -Uri "$base/api/incidents" `
     -ContentType 'application/json; charset=utf-8' -Body $body
 $path = "$base/api/incidents/$($incident.code)"
 
 $note = @{ content = 'Logs conferidos; fila sem consumidores.' } | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri "$path/notes" `
+Invoke-RestMethod @auth -Method Post -Uri "$path/notes" `
     -ContentType 'application/json; charset=utf-8' -Body $note
 
 foreach ($status in @('INVESTIGATING', 'IDENTIFIED', 'MONITORING', 'RESOLVED', 'CLOSED')) {
     $update = @{ status = $status } | ConvertTo-Json
-    Invoke-RestMethod -Method Patch -Uri "$path/status" `
+    Invoke-RestMethod @auth -Method Patch -Uri "$path/status" `
         -ContentType 'application/json' -Body $update
 }
 
-Invoke-RestMethod $path
-Invoke-RestMethod "$path/status-history"
-Invoke-RestMethod "$path/notes?page=0&size=20"
-Invoke-RestMethod "$base/api/incidents?status=CLOSED&severity=P2_HIGH&affectedService=QueueHandler&page=0&size=20"
+Invoke-RestMethod @auth $path
+Invoke-RestMethod @auth "$path/status-history"
+Invoke-RestMethod @auth "$path/notes?page=0&size=20"
+Invoke-RestMethod @auth "$base/api/incidents?status=CLOSED&severity=P2_HIGH&affectedService=QueueHandler&page=0&size=20"
 ```
 
 A criação retorna 201 e `status: OPEN`. Cada PATCH válido retorna 200.
@@ -122,4 +133,5 @@ socket HTTP externo e não substitui um teste de proxy, TLS ou infraestrutura.
 
 Execute com Maven wrapper e `TEST_DB_*` apontando para um banco vazio isolado,
 conforme o README. O CI já fornece esse banco e executa `verify` completo.
-Autenticação, permissões e autoria identificada permanecem como próxima etapa.
+Os testes HTTP incluem a cadeia real de segurança, credenciais de teste e tokens
+CSRF obtidos pelo endpoint. Permissões detalhadas e autoria seguem no roadmap.

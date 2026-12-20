@@ -1,0 +1,52 @@
+# Credenciais e proteção de escritas
+
+`/api/**` exige HTTP Basic em cada requisição. Configure `APP_OPERATOR_USERNAME`
+e `APP_OPERATOR_PASSWORD_HASH` no ambiente antes de iniciar. O hash deve usar BCrypt
+com custo entre 10 e 16. Não use uma senha em texto puro nesse campo. A aplicação
+não gera senha padrão e falha na inicialização com configuração ausente ou inválida.
+O hash é um segredo: não o versione nem cole em logs. Os testes têm credenciais
+exclusivas no perfil `test`, sem fallback em produção.
+
+Gere o hash com `BCryptPasswordEncoder` do Spring Security ou um utilitário confiável
+que aceite senha interativamente, por exemplo `htpasswd -nBC 12 usuario` do Apache
+HTTP Server. Nesse caso, copie somente a parte depois de `usuario:` para a variável.
+Não passe a senha na linha de comando. Nomes de usuário têm até 100 caracteres,
+sem espaços nem `:`. Use HTTPS fora do desenvolvimento local: Basic não cifra a senha.
+
+CSRF permanece habilitado. Antes de um POST ou PATCH, consulte `GET /api/csrf`
+com as credenciais, preserve o cookie de sessão e envie o token no cabeçalho cujo
+nome foi retornado. Cookies de sessão não substituem as credenciais; guardam apenas
+o estado de CSRF. Uma sessão expirada exige novo token. Não há login por formulário,
+redirecionamento para login, cadastro ou endpoint para emitir senhas.
+
+Exemplo em PowerShell 7, somente para localhost HTTP:
+
+```powershell
+$base = 'http://localhost:8080'
+$credential = Get-Credential -UserName $env:APP_OPERATOR_USERNAME
+$session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$auth = @{
+    Authentication = 'Basic'
+    Credential = $credential
+    WebSession = $session
+    AllowUnencryptedAuthentication = $true # Somente localhost; use HTTPS fora dele.
+}
+$csrf = Invoke-RestMethod -Uri "$base/api/csrf" @auth
+$auth.Headers = @{ $csrf.headerName = $csrf.token }
+$body = @{ content = 'Logs conferidos.' } | ConvertTo-Json
+# $code deve ser um código de incidente retornado pela criação.
+Invoke-RestMethod -Method Post -Uri "$base/api/incidents/$code/notes" @auth `
+    -ContentType 'application/json; charset=utf-8' -Body $body
+```
+
+O contrato `/openapi.json` é público e descreve Basic e CSRF. Erros 401 e 403 usam
+o mesmo formato JSON dos demais erros tratados. 401 inclui `WWW-Authenticate`;
+403 pode indicar falta de permissão ou CSRF ausente/inválido. A proteção CSRF roda
+antes da autenticação de escritas: um POST anônimo sem token pode retornar 403.
+Mensagens não revelam se o usuário existe. Não envie credenciais ao importar o
+contrato em serviços de terceiros.
+
+Esta primeira etapa configura uma conta de operador pelo ambiente. Contas individuais,
+autoria de notas, gestão de usuários e limitação de tentativas seguem no roadmap.
+Os testes de HTTP usam a cadeia real de filtros, BCrypt e tokens de sessão reais;
+confiram 401/403 e verificam que gravações negadas não alteram o banco isolado.

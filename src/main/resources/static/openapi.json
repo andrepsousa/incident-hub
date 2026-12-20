@@ -3,7 +3,7 @@
   "info": {
     "title": "IncidentHub API",
     "version": "0.0.1",
-    "description": "Gestão de incidentes de sistemas e notas de investigação. Versão atual sem autenticação: não exige credenciais e não identifica autores. Contrato mantido manualmente e conferido por testes; não inclui endpoints futuros.",
+    "description": "Gestão de incidentes. HTTP Basic obrigatório em /api/**; credenciais externas BCrypt. Proteção CSRF de sessão em escritas. Use HTTPS fora do desenvolvimento local. Notas ainda não registram autoria.",
     "contact": {
       "name": "André Pereira",
       "url": "https://github.com/andrepsousa/incident-hub"
@@ -15,11 +15,19 @@
       "description": "Mesma origem da aplicação; padrão local http://localhost:8080."
     }
   ],
-  "security": [],
+  "security": [
+    {
+      "basicAuth": []
+    }
+  ],
   "tags": [
     {
       "name": "Incidents",
       "description": "Criação, investigação e ciclo operacional de incidentes."
+    },
+    {
+      "name": "Security",
+      "description": "Autenticação e proteção de escritas."
     }
   ],
   "paths": {
@@ -50,6 +58,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas. Inclui WWW-Authenticate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado ou token CSRF ausente/inválido. Pode ocorrer antes de autenticar escritas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -67,7 +95,18 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Obter em GET /api/csrf autenticado; reenviar com o mesmo cookie de sessão. Ausência/invalidez retorna 403, inclusive sem credenciais."
+          }
+        ]
       },
       "get": {
         "operationId": "listIncidents",
@@ -88,6 +127,26 @@
           },
           "400": {
             "description": "JSON, valor, conteúdo ou parâmetro inválido. Erros de validação podem incluir fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas. Inclui WWW-Authenticate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado ou token CSRF ausente/inválido. Pode ocorrer antes de autenticar escritas.",
             "content": {
               "application/json": {
                 "schema": {
@@ -142,6 +201,26 @@
           },
           "404": {
             "description": "Código de incidente inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas. Inclui WWW-Authenticate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado ou token CSRF ausente/inválido. Pode ocorrer antes de autenticar escritas.",
             "content": {
               "application/json": {
                 "schema": {
@@ -205,6 +284,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas. Inclui WWW-Authenticate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado ou token CSRF ausente/inválido. Pode ocorrer antes de autenticar escritas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -220,7 +319,18 @@
             }
           }
         },
-        "description": "Fluxo único: OPEN → INVESTIGATING → IDENTIFIED → MONITORING → RESOLVED → CLOSED. CLOSED é terminal. Atualiza updatedAt; preenche resolvedAt em RESOLVED. Grava histórico na mesma transação; bloqueio de linha serializa alterações concorrentes."
+        "description": "Fluxo único: OPEN → INVESTIGATING → IDENTIFIED → MONITORING → RESOLVED → CLOSED. CLOSED é terminal. Atualiza updatedAt; preenche resolvedAt em RESOLVED. Grava histórico na mesma transação; bloqueio de linha serializa alterações concorrentes.",
+        "parameters": [
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Obter em GET /api/csrf autenticado; reenviar com o mesmo cookie de sessão. Ausência/invalidez retorna 403, inclusive sem credenciais."
+          }
+        ]
       }
     },
     "/api/incidents/{code}/status-history": {
@@ -252,6 +362,26 @@
           },
           "404": {
             "description": "Código de incidente inexistente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas. Inclui WWW-Authenticate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado ou token CSRF ausente/inválido. Pode ocorrer antes de autenticar escritas.",
             "content": {
               "application/json": {
                 "schema": {
@@ -305,6 +435,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas. Inclui WWW-Authenticate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado ou token CSRF ausente/inválido. Pode ocorrer antes de autenticar escritas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -320,7 +470,18 @@
             }
           }
         },
-        "description": "Acréscimo imutável permitido em qualquer status, inclusive CLOSED. Remove espaços externos; não altera status, updatedAt, resolvedAt ou histórico. Sem edição, remoção ou autoria identificada nesta versão."
+        "description": "Acréscimo imutável permitido em qualquer status, inclusive CLOSED. Remove espaços externos; não altera status, updatedAt, resolvedAt ou histórico. Sem edição, remoção ou autoria identificada nesta versão.",
+        "parameters": [
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Obter em GET /api/csrf autenticado; reenviar com o mesmo cookie de sessão. Ausência/invalidez retorna 403, inclusive sem credenciais."
+          }
+        ]
       },
       "get": {
         "operationId": "listIncidentNotes",
@@ -358,6 +519,26 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas. Inclui WWW-Authenticate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado ou token CSRF ausente/inválido. Pode ocorrer antes de autenticar escritas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -369,6 +550,37 @@
           }
         ],
         "description": "Ordenação fixa createdAt ASC, id ASC. Totais restritos ao incidente. Sem notas ou página além do final: content vazio. Paginação por offset não cria snapshot entre consultas."
+      }
+    },
+    "/api/csrf": {
+      "get": {
+        "operationId": "getCsrfToken",
+        "summary": "Obter token CSRF e cookie de sessão para escritas",
+        "tags": [
+          "Security"
+        ],
+        "responses": {
+          "200": {
+            "description": "Token e nome do cabeçalho; preservar cookie de sessão. Não autentica requisições futuras.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsrfResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -672,6 +884,27 @@
             "minimum": 0
           }
         }
+      },
+      "CsrfResponse": {
+        "type": "object",
+        "required": [
+          "token",
+          "headerName",
+          "parameterName"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "headerName": {
+            "type": "string",
+            "example": "X-CSRF-TOKEN"
+          },
+          "parameterName": {
+            "type": "string",
+            "example": "_csrf"
+          }
+        }
       }
     },
     "parameters": {
@@ -728,6 +961,13 @@
           "type": "string"
         },
         "description": "Comparação exata sem diferenciar caixa; remove espaços externos. Deve ter 1 a 100 caracteres após remoção; caso contrário 400. Combinado por AND."
+      }
+    },
+    "securitySchemes": {
+      "basicAuth": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "Enviar credenciais em cada requisição. HTTPS obrigatório fora do localhost. Cookie de sessão armazena apenas o token CSRF, não autenticação."
       }
     }
   }

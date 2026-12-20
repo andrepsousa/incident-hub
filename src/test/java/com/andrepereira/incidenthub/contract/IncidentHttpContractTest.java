@@ -18,6 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.util.*;
+import jakarta.servlet.Filter;
+import org.springframework.mock.web.MockHttpSession;
 import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -32,17 +34,30 @@ class IncidentHttpContractTest {
     private final JsonMapper json = JsonMapper.builder().build();
     private MockMvc mvc;
     private JsonNode contract;
+    private MockHttpSession session;
+    private String csrfToken;
+    private String csrfHeader;
+    private static final String BASIC = "Basic " + Base64.getEncoder().encodeToString(
+            "operator-test:test-operator-only".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
     @BeforeEach
     void setUp() throws Exception {
-        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build();
+        var result = mvc.perform(get("/api/csrf").header("Authorization", BASIC))
+                .andExpect(status().isOk()).andReturn();
+        session = (MockHttpSession) result.getRequest().getSession(false);
+        var csrf = json.readTree(result.getResponse().getContentAsString());
+        csrfToken = csrf.path("token").asString();
+        csrfHeader = csrf.path("headerName").asString();
         contract = perform(get("/openapi.json"), 200);
     }
 
     @Test
     void servesThePackagedContractWithoutCredentials() throws Exception {
         try (var input = new ClassPathResource("static/openapi.json").getInputStream()) {
-            assertEquals(json.readTree(input), contract);
+            var publicResult = mvc.perform(get("/openapi.json")).andExpect(status().isOk()).andReturn();
+            assertEquals(json.readTree(input), json.readTree(publicResult.getResponse().getContentAsString()));
         }
         assertEquals("3.0.3", contract.path("openapi").asString());
     }
@@ -157,7 +172,8 @@ class IncidentHttpContractTest {
     }
 
     private JsonNode perform(MockHttpServletRequestBuilder request, int expected) throws Exception {
-        var result = mvc.perform(request.contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON))
+        var result = mvc.perform(request.header("Authorization", BASIC).session(session).header(csrfHeader, csrfToken)
+                .contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().is(expected)).andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andReturn();
         return json.readTree(result.getResponse().getContentAsString());

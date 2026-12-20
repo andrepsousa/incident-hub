@@ -14,6 +14,8 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
 $env:DB_URL = 'jdbc:postgresql://localhost:5433/incidenthub'
 $env:DB_USERNAME = 'incidenthub_user'
 $env:DB_PASSWORD = Read-Host 'Senha do banco' -MaskInput
+$env:APP_OPERATOR_USERNAME = 'andre'
+$env:APP_OPERATOR_PASSWORD_HASH = Read-Host 'Hash BCrypt da senha (custo 10 a 16)'
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -24,18 +26,30 @@ As migrations são executadas automaticamente. A aplicação usa a porta 8080.
 O contrato [OpenAPI 3.0.3](https://spec.openapis.org/oas/v3.0.3.html) está em
 [src/main/resources/static/openapi.json](src/main/resources/static/openapi.json)
 e é servido pela aplicação em `GET /openapi.json`. Importe o arquivo em uma ferramenta
-compatível com OpenAPI para explorar os sete endpoints, corpos, enums e respostas.
+compatível com OpenAPI para explorar os endpoints, corpos, enums e respostas.
 O servidor `/` usa a mesma origem da aplicação; para clientes externos, configure
 `http://localhost:8080` ou o endereço real do ambiente. Não há Swagger UI embutido.
 
 O [guia de uso e verificação](docs/API.md) apresenta um ciclo completo em PowerShell,
 formas de resposta, erros e alcance dos testes HTTP.
 
-O contrato é mantido junto ao código. A API atual não exige autenticação e não
-identifica autores das notas. Datas são locais e sem fuso; o contrato não as apresenta
+O contrato é mantido junto ao código. A API exige HTTP Basic em `/api/**`, com CSRF nas escritas. Veja
+[credenciais e exemplos autenticados](docs/SECURITY.md). As notas ainda não
+identificam autores. Datas são locais e sem fuso; o contrato não as apresenta
 como instantes RFC 3339. Respostas de erro usam `timestamp`, `status`, `error`,
 `message` e `path`; erros de validação também incluem `fields` por campo.
 As mensagens podem ser localizadas: clientes devem usar status HTTP e nomes dos campos.
+
+## Autenticação
+
+Mudança de contrato: chamadas a `/api/**` agora exigem HTTP Basic em cada requisição.
+Configure usuário e hash BCrypt por ambiente; não há credenciais padrão. Use HTTPS
+fora do desenvolvimento local. Obtenha `GET /api/csrf` autenticado antes de escrever,
+preserve o cookie de sessão e envie o token no cabeçalho informado. Token ausente
+ou inválido retorna 403; credenciais ausentes/inválidas retornam 401 quando a
+requisição passa pela proteção CSRF. O contrato `/openapi.json` continua público.
+Os trechos de endpoints abaixo ilustram os corpos; acrescente credenciais,
+sessão e cabeçalho CSRF conforme [o guia](docs/SECURITY.md).
 
 ## Endpoints
 
@@ -143,7 +157,7 @@ conter apenas espaços e tem limite de 5000 caracteres antes da remoção dos es
 externos. Dados inválidos retornam 400; incidente inexistente retorna 404.
 Notas são acréscimos ao registro, permitidos em qualquer status, inclusive `CLOSED`.
 Não alteram status, `updatedAt`, `resolvedAt` ou histórico de transições. Não há
-edição, remoção ou autoria identificada nesta versão; autenticação é uma etapa futura.
+edição, remoção ou autoria identificada nesta versão.
 Datas usam o mesmo formato local sem fuso dos demais endpoints.
 
 ### Consultar notas

@@ -204,3 +204,12 @@ Cobre criacao, filtros, notas, ciclo completo, historico, estado preservado e er
 Guia docs/API.md documenta o percurso PowerShell, formatos, precisao temporal e
 limites da verificacao (MockMvc sem socket; nao e um validador OpenAPI generico).
 Confirmar o CI desta segunda entrega e a referencia remota antes de declarar publicacao.
+
+Em 2026-12-20, main 5ab76b6 confirmada com CI 50488005327 aprovado (110 testes).
+Checkout temporario Linux limpo reutilizado, fetch e merge --ff-only; Windows preservado.
+Primeira etapa de seguranca: Spring Security HTTP Basic em /api/**, BCrypt externo
+obrigatorio, sem senha/usuario padrao. CSRF padrao preservado, com GET /api/csrf e
+cookie de sessao apenas para o token; credenciais exigidas em cada requisicao.
+Erros 401/403 em JSON e OpenAPI/documentacao atualizados. O contrato segue publico.
+Testes HTTP passam pela cadeia de filtros real; persistencia e concorrencia continuam
+exigindo PostgreSQL isolado. Proxima parte: permissoes de leitor e operador.

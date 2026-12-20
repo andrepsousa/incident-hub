@@ -1,6 +1,7 @@
 package com.andrepereira.incidenthub.contract;
 
 import com.andrepereira.incidenthub.controller.IncidentController;
+import com.andrepereira.incidenthub.controller.CsrfController;
 import com.andrepereira.incidenthub.controller.IncidentNoteController;
 import com.andrepereira.incidenthub.domain.IncidentSeverity;
 import com.andrepereira.incidenthub.domain.IncidentStatus;
@@ -27,7 +28,7 @@ class OpenApiContractTest {
 
     @Test
     void documentsExactlyTheImplementedOperations() {
-        var mvc = MockMvcBuilders.standaloneSetup(new IncidentController(null), new IncidentNoteController(null)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new IncidentController(null), new IncidentNoteController(null), new CsrfController()).build();
         var mappings = mvc.getDispatcherServlet().getWebApplicationContext()
                 .getBean(RequestMappingHandlerMapping.class);
         var actual = new TreeSet<String>();
@@ -59,7 +60,7 @@ class OpenApiContractTest {
                 strings(contract.at("/components/schemas/IncidentSeverity/enum")));
         for (var type : List.of(IncidentResponse.class, IncidentNoteResponse.class,
                 IncidentPageResponse.class, IncidentNotePageResponse.class, IncidentStatusHistoryResponse.class,
-                CreateIncidentRequest.class, CreateIncidentNoteRequest.class, UpdateIncidentStatusRequest.class)) {
+                CreateIncidentRequest.class, CreateIncidentNoteRequest.class, UpdateIncidentStatusRequest.class, CsrfResponse.class)) {
             var expected = Arrays.stream(type.getRecordComponents()).map(c -> c.getName()).collect(Collectors.toSet());
             var schema = contract.at("/components/schemas/" + type.getSimpleName());
             var properties = schema.path("properties").properties().stream().map(Map.Entry::getKey).collect(Collectors.toSet());
@@ -73,7 +74,8 @@ class OpenApiContractTest {
     void allReferencesResolveAndLocalDatesDoNotClaimTimezone() {
         checkReferences(contract);
         assertEquals("3.0.3", contract.path("openapi").asString());
-        assertTrue(contract.path("security").isEmpty());
+        assertEquals("#/components/securitySchemes/basicAuth", "#/components/securitySchemes/"
+                + contract.path("security").get(0).properties().iterator().next().getKey());
         assertFalse(contract.at("/components/schemas/LocalTimestamp").has("format"));
     }
 
