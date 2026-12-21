@@ -59,6 +59,7 @@ sessão e cabeçalho CSRF conforme [o guia](docs/SECURITY.md).
 
 | Método | Caminho | Resultado |
 | --- | --- | --- |
+| GET | `/api/me` | Consulta a própria conta e seus perfis (200 ou 401) |
 | POST | `/api/incidents` | Cria um incidente com status `OPEN` (201) |
 | GET | `/api/incidents` | Lista paginada por data de criação e ID decrescentes (200) |
 | GET | `/api/incidents/{code}` | Busca pelo código (200 ou 404) |

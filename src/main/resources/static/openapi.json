@@ -611,6 +611,58 @@
           "OPERATOR"
         ]
       }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "getCurrentUser",
+        "summary": "Consultar a própria identidade autenticada",
+        "tags": [
+          "Security"
+        ],
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ],
+        "description": "Retorna apenas username e roles da conta atual. Não lista outras contas nem expõe hashes ou senhas. Exige Basic em cada requisição, mesmo com cookie de sessão. Não permite alteração de conta/perfil.",
+        "responses": {
+          "200": {
+            "description": "Identidade atual. Cache-Control impede armazenamento da resposta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                },
+                "example": {
+                  "username": "andre",
+                  "roles": [
+                    "OPERATOR"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes ou inválidas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil não autorizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -932,6 +984,32 @@
           "parameterName": {
             "type": "string",
             "example": "_csrf"
+          }
+        }
+      },
+      "CurrentUserResponse": {
+        "type": "object",
+        "required": [
+          "username",
+          "roles"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Nome da conta autenticada, fornecido pelo servidor."
+          },
+          "roles": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "OPERATOR",
+                "VIEWER"
+              ]
+            },
+            "description": "Perfis da conta atual, ordenados. Não inclui credenciais."
           }
         }
       }

@@ -64,3 +64,18 @@ Esta etapa configura duas contas por ambiente. Contas individuais,
 autoria de notas, gestão de usuários e limitação de tentativas seguem no roadmap.
 Os testes de HTTP usam a cadeia real de filtros, BCrypt e tokens de sessão reais;
 conferem 401/403 e verificam que gravações negadas não alteram o banco isolado.
+
+## Consultar a identidade atual
+
+`GET /api/me` autenticado retorna somente `username` e `roles`, por exemplo
+`{"username":"andre","roles":["OPERATOR"]}`. VIEWER e OPERATOR podem consultar a
+própria identidade. A resposta não lista contas nem inclui senhas/hashes e envia
+Cache-Control para impedir armazenamento. Cookie de sessão sem credenciais segue
+retornando 401. Perfis ou nomes enviados em outros cabeçalhos não mudam a conta.
+O endpoint é somente leitura e não exige CSRF para GET.
+
+Após preparar `$auth` no exemplo acima:
+
+```powershell
+Invoke-RestMethod -Uri "$base/api/me" @auth
+```

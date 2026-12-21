@@ -149,6 +149,28 @@ class SecurityHttpTest {
         assertEquals(before, count());
     }
 
+
+    @Test
+    void identityRequiresCredentialsAndOnlyReturnsCurrentOperator() throws Exception {
+        mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/me").session(session)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/me").header("Authorization", BASIC))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.username").value("operator-test"))
+                .andExpect(jsonPath("$.roles.length()").value(1)).andExpect(jsonPath("$.roles[0]").value("OPERATOR"))
+                .andExpect(jsonPath("$.password").doesNotExist()).andExpect(jsonPath("$.passwordHash").doesNotExist())
+                .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
+    }
+
+    @Test
+    void viewerIdentityCannotBeChangedByHeadersAndEndpointIsReadOnly() throws Exception {
+        mvc.perform(get("/api/me").header("Authorization", basic("viewer-test", "test-viewer-only"))
+                .header("X-Username", "operator-test").header("X-Role", "OPERATOR"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.username").value("viewer-test"))
+                .andExpect(jsonPath("$.roles.length()").value(1)).andExpect(jsonPath("$.roles[0]").value("VIEWER"));
+        mvc.perform(post("/api/me").header("Authorization", BASIC).session(session).header(header, token))
+                .andExpect(status().isForbidden());
+    }
+
     private long count() { return jdbc.queryForObject("select count(*) from incidents", Long.class); }
     private static String basic(String user, String password) {
         return "Basic " + Base64.getEncoder().encodeToString((user + ":" + password)

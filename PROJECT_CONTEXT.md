@@ -226,3 +226,12 @@ operacao reproduzivel segue depois, conforme o roadmap.
 Primeira etapa aprovada no CI 50625966391: Maven verify completo com 119 testes,
 PostgreSQL 18.7 isolado, quatro migrations e empacotamento. Confirmar o CI
 da etapa de permissoes antes do fast-forward em main.
+
+Em 2026-12-21, main 67cc603 e CI 50626290692 confirmados: 122 testes,
+PostgreSQL 18.7 isolado, migrations e empacotamento. Zero commits de hoje antes
+edicao; checkout Linux existente limpo reutilizado apos fetch/merge --ff-only.
+Primeira entrega: GET /api/me retorna username e roles da propria conta autenticada,
+sem credenciais ou lista de contas. VIEWER e OPERATOR permitidos; cookies sozinhos
+nao autenticam. OpenAPI, guia e testes de identidade/negacao acompanham a mudanca.
+Proxima parte desta entrega: autoria das novas notas a partir da identidade real;
+notas legadas permanecem sem autoria atribuida artificialmente.

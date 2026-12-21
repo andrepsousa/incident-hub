@@ -36,7 +36,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/openapi.json").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/openapi.json").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/csrf", "/api/incidents", "/api/incidents/*",
+                        .requestMatchers(HttpMethod.GET, "/api/me", "/api/csrf", "/api/incidents", "/api/incidents/*",
                                 "/api/incidents/*/notes", "/api/incidents/*/status-history").hasAnyRole("VIEWER", "OPERATOR")
                         .requestMatchers(HttpMethod.HEAD, "/api/incidents", "/api/incidents/*",
                                 "/api/incidents/*/notes", "/api/incidents/*/status-history").hasAnyRole("VIEWER", "OPERATOR")
