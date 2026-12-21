@@ -156,7 +156,8 @@ Confirmar o resultado do workflow no GitHub antes de considerar o build aprovado
 Paginacao e filtros implementados em 2026-12-15; historico de transicoes em
 2026-12-17, com gravacao transacional e endpoint de consulta.
 Documentacao da API: contrato OpenAPI e guia docs/API.md com exemplos verificados.
-Proxima prioridade: autenticacao e autorizacao, incluindo autoria e acesso negado.
+Autenticacao e autorizacao implementadas; autoria de notas em conclusao.
+Proxima prioridade do roadmap apos validar autoria: operacao reproduzivel.
 O CI de 2026-12-11 foi confirmado como aprovado no GitHub antes desta entrega.
 Em 2026-12-15, Maven test passou com 75 testes e PostgreSQL 18.6 temporario,
 incluindo filtros combinados, totais filtrados, paginacao e desempate por ID.
@@ -235,3 +236,19 @@ sem credenciais ou lista de contas. VIEWER e OPERATOR permitidos; cookies sozinh
 nao autenticam. OpenAPI, guia e testes de identidade/negacao acompanham a mudanca.
 Proxima parte desta entrega: autoria das novas notas a partir da identidade real;
 notas legadas permanecem sem autoria atribuida artificialmente.
+
+Segunda entrega de 2026-12-21: migration V5 adiciona author nullable sem preencher
+notas antigas. Novas notas exigem autor no dominio e o endpoint usa o Principal
+real, sem aceitar autoria do corpo ou de cabecalhos do cliente. DTO, OpenAPI e guias
+incluem o campo; author null sinaliza exclusivamente legado com autoria desconhecida.
+Testes cobrem autor persistido, legado, rollback, identidade e tentativas de fornecer
+outro autor, alem do fluxo completo protegido por Basic/CSRF. Autoria e snapshot
+da conta, nao prova de pessoa fisica; gestao dinamica de contas nao foi adicionada.
+
+A verificacao de upgrade usa um schema novo no TEST_DB isolado: aplica V1-V4,
+insere nota legada, aplica V5 e confere preservacao de ID, conteudo e data com
+author null. Nao usa clean/drop nem apaga tabelas; o CI descarta o banco ao terminar.
+
+Consulta de identidade aprovada no CI 50800801382: Maven verify completo,
+124 testes, PostgreSQL 18.7 isolado e empacotamento. A autoria segue com
+verificacao propria antes da publicacao em main.

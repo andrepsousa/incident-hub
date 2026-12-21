@@ -38,8 +38,8 @@ public class IncidentNoteService {
     }
 
     @Transactional
-    public IncidentNoteResponse create(String code, CreateIncidentNoteRequest request) {
+    public IncidentNoteResponse create(String code, CreateIncidentNoteRequest request, String author) {
         var incident = incidents.findByCode(code).orElseThrow(() -> new IncidentNotFoundException(code));
-        return IncidentNoteResponse.from(notes.save(new IncidentNote(incident, request.content())));
+        return IncidentNoteResponse.from(notes.save(new IncidentNote(incident, request.content(), author)));
     }
 }

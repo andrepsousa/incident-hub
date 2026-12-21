@@ -5,6 +5,7 @@ import com.andrepereira.incidenthub.dto.IncidentNotePageResponse;
 import com.andrepereira.incidenthub.dto.IncidentNoteResponse;
 import com.andrepereira.incidenthub.service.IncidentNoteService;
 import jakarta.validation.Valid;
+import java.security.Principal;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +28,7 @@ public class IncidentNoteController {
 
     @PostMapping
     public ResponseEntity<IncidentNoteResponse> create(@PathVariable String code,
-            @Valid @RequestBody CreateIncidentNoteRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(code, request));
+            @Valid @RequestBody CreateIncidentNoteRequest request, Principal principal) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(code, request, principal.getName()));
     }
 }

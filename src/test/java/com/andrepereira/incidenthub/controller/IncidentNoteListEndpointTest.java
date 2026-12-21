@@ -55,12 +55,13 @@ class IncidentNoteListEndpointTest {
 
     @Test
     void returnsDtosWithDefaultPagingAndStableChronologicalSort() throws Exception {
-        var note = new IncidentNote(incident.orElseThrow(), "Logs checked");
+        var note = new IncidentNote(incident.orElseThrow(), "Logs checked", "operator-test");
         ReflectionTestUtils.setField(note, "id", 42L);
         entries.add(note);
         mvc.perform(get(URL)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(42))
                 .andExpect(jsonPath("$.content[0].content").value("Logs checked"))
+                .andExpect(jsonPath("$.content[0].author").value("operator-test"))
                 .andExpect(jsonPath("$.content[0].createdAt").isNotEmpty())
                 .andExpect(jsonPath("$.content[0].incident").doesNotExist())
                 .andExpect(jsonPath("$.page").value(0)).andExpect(jsonPath("$.size").value(20))

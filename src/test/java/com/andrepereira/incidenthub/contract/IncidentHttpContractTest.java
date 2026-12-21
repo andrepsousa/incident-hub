@@ -88,9 +88,11 @@ class IncidentHttpContractTest {
         var noteRequest = example("/api/incidents/{code}/notes", "post");
         var note = perform(post(path + "/notes").content(noteRequest.toString()), 201);
         assertProperties("IncidentNoteResponse", note);
+        assertEquals("operator-test", note.path("author").asString());
         var notes = perform(get(path + "/notes").param("size", "1"), 200);
         assertEquals(1, notes.path("totalElements").asInt());
         assertEquals(note.path("id"), notes.path("content").get(0).path("id"));
+        assertEquals("operator-test", notes.path("content").get(0).path("author").asString());
         assertEquals(noteRequest.path("content"), notes.path("content").get(0).path("content"));
         assertEquals(persisted, perform(get(path), 200));
 
@@ -157,6 +159,18 @@ class IncidentHttpContractTest {
                 404, missing + "/notes");
         error(patch(missing + "/status").content(example("/api/incidents/{code}/status", "patch").toString()),
                 404, missing + "/status");
+    }
+
+    @Test
+    void noteAuthorComesFromAuthenticationAndCannotBeSuppliedByTheClient() throws Exception {
+        String path = "/api/incidents/" + perform(post("/api/incidents").content(createRequest().toString()), 201)
+                .path("code").asString();
+        var result = perform(post(path + "/notes").header("X-Username", "forged")
+                .content("{\"content\":\"Logs checked\",\"author\":\"forged\"}"), 201);
+        assertEquals("operator-test", result.path("author").asString());
+        var stored = perform(get(path + "/notes"), 200).path("content").get(0);
+        assertEquals(result.path("id"), stored.path("id"));
+        assertEquals("operator-test", stored.path("author").asString());
     }
 
     private ObjectNode createRequest() {

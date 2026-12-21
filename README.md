@@ -36,8 +36,8 @@ O [guia de uso e verificação](docs/API.md) apresenta um ciclo completo em Powe
 formas de resposta, erros e alcance dos testes HTTP.
 
 O contrato é mantido junto ao código. A API exige HTTP Basic em `/api/**`, com CSRF nas escritas. Veja
-[credenciais e exemplos autenticados](docs/SECURITY.md). As notas ainda não
-identificam autores. Datas são locais e sem fuso; o contrato não as apresenta
+[credenciais e exemplos autenticados](docs/SECURITY.md). Novas notas
+registram a conta autenticada; notas legadas retornam `author: null`. Datas são locais e sem fuso; o contrato não as apresenta
 como instantes RFC 3339. Respostas de erro usam `timestamp`, `status`, `error`,
 `message` e `path`; erros de validação também incluem `fields` por campo.
 As mensagens podem ser localizadas: clientes devem usar status HTTP e nomes dos campos.
@@ -157,12 +157,13 @@ sem informação de fuso horário.
 ### Registrar notas de investigação
 
 `POST /api/incidents/{code}/notes` recebe `{"content":"Logs conferidos; fila sem consumidores."}`.
-Retorna 201 com `id`, `content` e `createdAt`. O conteúdo é obrigatório, não pode
+Retorna 201 com `id`, `content`, `createdAt` e `author` (conta autenticada). O conteúdo é obrigatório, não pode
 conter apenas espaços e tem limite de 5000 caracteres antes da remoção dos espaços
 externos. Dados inválidos retornam 400; incidente inexistente retorna 404.
 Notas são acréscimos ao registro, permitidos em qualquer status, inclusive `CLOSED`.
 Não alteram status, `updatedAt`, `resolvedAt` ou histórico de transições. Não há
-edição, remoção ou autoria identificada nesta versão.
+edição ou remoção. O autor vem da autenticação, não do corpo da requisição;
+notas anteriores à migration V5 mantêm `author: null`.
 Datas usam o mesmo formato local sem fuso dos demais endpoints.
 
 ### Consultar notas

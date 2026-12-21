@@ -63,7 +63,7 @@ Incidentes retornam `id` (UUID), `code`, `title`, `description`, `severity`, `st
 `affectedService`, `createdAt`, `updatedAt` e `resolvedAt`. O último campo é `null`
 antes de resolver o incidente. Não há cabeçalho Location prometido na criação.
 
-A criação de nota retorna `id` (inteiro), `content` e `createdAt`. A consulta usa:
+A criação de nota retorna `id` (inteiro), `content`, `createdAt` e `author`. A consulta usa:
 
 ```json
 {
@@ -71,7 +71,8 @@ A criação de nota retorna `id` (inteiro), `content` e `createdAt`. A consulta 
     {
       "id": 42,
       "content": "Logs conferidos; fila sem consumidores.",
-      "createdAt": "2026-12-19T09:30:00.123456"
+      "createdAt": "2026-12-19T09:30:00.123456",
+      "author": "andre"
     }
   ],
   "page": 0,
@@ -121,7 +122,7 @@ sem prometer o mesmo corpo para erros de infraestrutura ou HTTP não suportado.
 
 ## O que os testes conferem
 
-`OpenApiContractTest` compara as sete operações aos mappings reais, os campos aos
+`OpenApiContractTest` compara as operações documentadas aos mappings reais, os campos aos
 records Java, os enums ao domínio e a resolução das referências locais. Não é um
 validador genérico da especificação OpenAPI.
 
@@ -135,4 +136,6 @@ Execute com Maven wrapper e `TEST_DB_*` apontando para um banco vazio isolado,
 conforme o README. O CI já fornece esse banco e executa `verify` completo.
 Os testes HTTP incluem a cadeia real de segurança, credenciais de teste e tokens
 CSRF obtidos pelo endpoint. As contas VIEWER podem consultar; somente OPERATOR escreve com CSRF.
-Autoria individual das notas e gestão de usuários seguem no roadmap.
+Novas notas registram a conta autenticada; notas legadas mantêm `author: null`.
+A autoria é um snapshot do nome da conta, sem inferir pessoas ou reescrever o passado.
+Gestão de contas individuais permanece uma evolução futura.

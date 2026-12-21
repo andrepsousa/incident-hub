@@ -61,7 +61,7 @@ negados por padrão. HEAD é permitido nas consultas de incidentes. A autorizaç
 é aplicada na fronteira HTTP; não há tarefas internas expostas ao cliente.
 
 Esta etapa configura duas contas por ambiente. Contas individuais,
-autoria de notas, gestão de usuários e limitação de tentativas seguem no roadmap.
+gestão de usuários e limitação de tentativas seguem no roadmap.
 Os testes de HTTP usam a cadeia real de filtros, BCrypt e tokens de sessão reais;
 conferem 401/403 e verificam que gravações negadas não alteram o banco isolado.
 
@@ -79,3 +79,16 @@ Após preparar `$auth` no exemplo acima:
 ```powershell
 Invoke-RestMethod -Uri "$base/api/me" @auth
 ```
+
+## Autoria de notas
+
+Cada nova nota registra `author` com o nome da conta autenticada no momento da
+criação. Não envie esse campo no corpo: ele é somente de saída. Um valor `author`
+extra ou cabeçalho de identidade enviado pelo cliente não altera a autoria.
+A coluna não é editável pela API; trocar o nome da conta na configuração não
+reescreve notas anteriores. Notas existentes antes da migration V5 retornam
+`author: null`, pois não há evidência do autor original.
+
+A autoria identifica a conta configurada, não garante a identidade de uma pessoa
+se credenciais forem compartilhadas. A versão atual mantém duas contas por
+ambiente; não há cadastro, exclusão ou edição de usuários pela API.

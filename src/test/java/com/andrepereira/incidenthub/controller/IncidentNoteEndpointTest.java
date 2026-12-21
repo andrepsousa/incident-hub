@@ -48,9 +48,10 @@ class IncidentNoteEndpointTest {
 
     @Test
     void createsTrimmedNoteWithTimestampWithoutExposingEntity() throws Exception {
-        mvc.perform(post(URL).contentType("application/json").content("{\"content\":\"  Logs conferidos  \"}"))
+        mvc.perform(post(URL).principal(() -> "operator-test").contentType("application/json").content("{\"content\":\"  Logs conferidos  \"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(42))
                 .andExpect(jsonPath("$.content").value("Logs conferidos"))
+                .andExpect(jsonPath("$.author").value("operator-test"))
                 .andExpect(jsonPath("$.createdAt").isNotEmpty())
                 .andExpect(jsonPath("$.incident").doesNotExist());
         assertEquals(1, writes);
@@ -59,23 +60,23 @@ class IncidentNoteEndpointTest {
     @ParameterizedTest
     @ValueSource(strings = {"{}", "{\"content\":null}", "{\"content\":\"\"}", "{\"content\":\" \"}"})
     void rejectsMissingNullOrBlankContent(String json) throws Exception {
-        mvc.perform(post(URL).contentType("application/json").content(json))
+        mvc.perform(post(URL).principal(() -> "operator-test").contentType("application/json").content(json))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields.content").exists());
         assertEquals(0, writes);
     }
 
     @Test
     void acceptsLimitAndRejectsOversizedContentBeforeSaving() throws Exception {
-        mvc.perform(post(URL).contentType("application/json").content("{\"content\":\"" + "x".repeat(5000) + "\"}"))
+        mvc.perform(post(URL).principal(() -> "operator-test").contentType("application/json").content("{\"content\":\"" + "x".repeat(5000) + "\"}"))
                 .andExpect(status().isCreated());
-        mvc.perform(post(URL).contentType("application/json").content("{\"content\":\"" + "x".repeat(5001) + "\"}"))
+        mvc.perform(post(URL).principal(() -> "operator-test").contentType("application/json").content("{\"content\":\"" + "x".repeat(5001) + "\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields.content").exists());
         assertEquals(1, writes);
     }
 
     @Test
     void rejectsInvalidJson() throws Exception {
-        mvc.perform(post(URL).contentType("application/json").content("{"))
+        mvc.perform(post(URL).principal(() -> "operator-test").contentType("application/json").content("{"))
                 .andExpect(status().isBadRequest());
         assertEquals(0, writes);
     }
@@ -83,7 +84,7 @@ class IncidentNoteEndpointTest {
     @Test
     void missingIncidentDoesNotSaveNote() throws Exception {
         incident = Optional.empty();
-        mvc.perform(post(URL).contentType("application/json").content("{\"content\":\"Logs conferidos\"}"))
+        mvc.perform(post(URL).principal(() -> "operator-test").contentType("application/json").content("{\"content\":\"Logs conferidos\"}"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.path").value(URL));
         assertEquals(0, writes);
     }

@@ -3,7 +3,7 @@
   "info": {
     "title": "IncidentHub API",
     "version": "0.0.1",
-    "description": "Gestão de incidentes. HTTP Basic obrigatório: VIEWER consulta; OPERATOR consulta e altera. Credenciais externas BCrypt. CSRF em escritas. Use HTTPS fora do localhost. Notas ainda sem autoria individual.",
+    "description": "Gestão de incidentes. HTTP Basic obrigatório: VIEWER consulta; OPERATOR consulta e altera. Credenciais externas BCrypt. CSRF em escritas. Use HTTPS fora do localhost. Novas notas registram a conta autenticada como autora; notas legadas mantêm autoria desconhecida.",
     "contact": {
       "name": "André Pereira",
       "url": "https://github.com/andrepsousa/incident-hub"
@@ -488,7 +488,7 @@
             }
           }
         },
-        "description": "Acréscimo imutável permitido em qualquer status, inclusive CLOSED. Remove espaços externos; não altera status, updatedAt, resolvedAt ou histórico. Sem edição, remoção ou autoria identificada nesta versão.",
+        "description": "Acréscimo imutável permitido em qualquer status, inclusive CLOSED. Remove espaços externos; não altera status, updatedAt, resolvedAt ou histórico. Sem edição ou remoção nesta versão. O servidor registra author a partir da conta autenticada; campos extras author e cabeçalhos de identidade não substituem o autor. Notas anteriores à V5 permanecem com author null.",
         "parameters": [
           {
             "name": "X-CSRF-TOKEN",
@@ -815,7 +815,8 @@
         "required": [
           "id",
           "content",
-          "createdAt"
+          "createdAt",
+          "author"
         ],
         "properties": {
           "id": {
@@ -829,6 +830,14 @@
           },
           "createdAt": {
             "$ref": "#/components/schemas/LocalTimestamp"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "readOnly": true,
+            "description": "Snapshot da conta autenticada ao criar. Null somente para notas legadas de autoria desconhecida. Não é um campo de entrada; não identifica a pessoa real se a conta for compartilhada.",
+            "example": "andre"
           }
         }
       },
