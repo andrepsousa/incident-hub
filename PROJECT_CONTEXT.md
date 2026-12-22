@@ -268,3 +268,7 @@ Guia OPERATIONS.md documenta configuracao, persistencia e limites de implantacao
 
 Primeiro smoke iniciou a imagem mas rejeitou o corpo de saude esperado. Main
 permanece inalterada; diagnostico do status/corpo publico adicionado antes de retentar.
+
+Diagnostico confirmou grupos liveness/readiness automaticos no container. Probes
+automaticas desabilitadas explicitamente para manter contrato publico somente status;
+teste reforcado para rejeitar groups. CI completo e smoke precisam passar novamente.

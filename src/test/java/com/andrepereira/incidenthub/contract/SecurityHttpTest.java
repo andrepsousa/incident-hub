@@ -175,7 +175,7 @@ class SecurityHttpTest {
     void healthIsPublicMinimalAndOtherManagementPathsStayDenied() throws Exception {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk())
                 .andExpect(content().json("{\"status\":\"UP\"}"))
-                .andExpect(jsonPath("$.components").doesNotExist()).andExpect(jsonPath("$.details").doesNotExist());
+                .andExpect(jsonPath("$.groups").doesNotExist()).andExpect(jsonPath("$.components").doesNotExist()).andExpect(jsonPath("$.details").doesNotExist());
         mvc.perform(head("/actuator/health")).andExpect(status().isOk());
         mvc.perform(get("/actuator/env").header("Authorization", BASIC)).andExpect(status().isForbidden());
         mvc.perform(get("/actuator/health/db").header("Authorization", BASIC)).andExpect(status().isForbidden());
