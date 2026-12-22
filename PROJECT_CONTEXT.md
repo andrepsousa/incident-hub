@@ -252,3 +252,9 @@ author null. Nao usa clean/drop nem apaga tabelas; o CI descarta o banco ao term
 Consulta de identidade aprovada no CI 50800801382: Maven verify completo,
 124 testes, PostgreSQL 18.7 isolado e empacotamento. A autoria segue com
 verificacao propria antes da publicacao em main.
+
+Em 2026-12-22, main a461ccb e CI 50801605525 aprovados (129 testes).
+Checkout Linux existente limpo reutilizado apos fetch/ff-only; Windows preservado.
+Primeira entrega operacional: Actuator health publico e minimo, demais caminhos
+de gestao negados, encerramento gracioso. Testes passam pela cadeia real de seguranca.
+Proxima parte: imagem Java 21 nao-root, Compose PostgreSQL isolado e smoke no CI.

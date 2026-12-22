@@ -171,6 +171,18 @@ class SecurityHttpTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void healthIsPublicMinimalAndOtherManagementPathsStayDenied() throws Exception {
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk())
+                .andExpect(content().json("{\"status\":\"UP\"}"))
+                .andExpect(jsonPath("$.components").doesNotExist()).andExpect(jsonPath("$.details").doesNotExist());
+        mvc.perform(head("/actuator/health")).andExpect(status().isOk());
+        mvc.perform(get("/actuator/env").header("Authorization", BASIC)).andExpect(status().isForbidden());
+        mvc.perform(get("/actuator/health/db").header("Authorization", BASIC)).andExpect(status().isForbidden());
+        mvc.perform(post("/actuator/health").header("Authorization", BASIC).session(session).header(header, token))
+                .andExpect(status().isForbidden());
+    }
+
     private long count() { return jdbc.queryForObject("select count(*) from incidents", Long.class); }
     private static String basic(String user, String password) {
         return "Basic " + Base64.getEncoder().encodeToString((user + ":" + password)

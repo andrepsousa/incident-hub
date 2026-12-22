@@ -217,3 +217,10 @@ O workflow Java CI executa em pushes para main e em pull requests, usando Java 2
 e um servico PostgreSQL 18 exclusivo do job. Executa Maven verify, incluindo as
 migrations, todos os testes e o empacotamento. Os relatorios ficam nos artefatos
 mesmo quando uma verificacao falha. Nenhum segredo de producao e necessario.
+
+## Saúde operacional
+
+`GET /actuator/health` é público e retorna somente o status agregado (200 UP;
+503 quando uma dependência como o banco está indisponível). Não expõe detalhes,
+componentes ou credenciais. Outros caminhos de gestão continuam negados.
+O desligamento é gracioso, com até 20 segundos por fase.

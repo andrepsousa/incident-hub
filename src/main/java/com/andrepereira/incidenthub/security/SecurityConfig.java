@@ -34,6 +34,8 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrorHandler errors) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/openapi.json").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/openapi.json").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/me", "/api/csrf", "/api/incidents", "/api/incidents/*",
