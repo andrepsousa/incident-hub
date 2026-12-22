@@ -39,7 +39,8 @@ try:
     container = compose('ps', '-q', 'app').strip()
     user = subprocess.check_output(['docker', 'inspect', '--format', '{{.Config.User}}', container], text=True).strip()
     assert user == '10001:10001', user
-    assert get('/actuator/health') == (200, {'status': 'UP'})
+    health = get('/actuator/health')
+    assert health == (200, {'status': 'UP'}), health
     assert get('/api/me')[0] == 401
     assert get('/api/me', 'operator-test:test-operator-only') == (200, {'username': 'operator-test', 'roles': ['OPERATOR']})
     compose('stop', 'db')

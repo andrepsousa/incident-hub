@@ -265,3 +265,6 @@ CI acrescenta smoke de container em projeto/volume unicos: UID, autenticacao,
 saude publica minima, indisponibilidade/recuperacao real do banco e limpeza final.
 Ambiente local sem Docker; nao declarar imagem validada sem esse CI aprovado.
 Guia OPERATIONS.md documenta configuracao, persistencia e limites de implantacao.
+
+Primeiro smoke iniciou a imagem mas rejeitou o corpo de saude esperado. Main
+permanece inalterada; diagnostico do status/corpo publico adicionado antes de retentar.
