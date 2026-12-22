@@ -224,3 +224,9 @@ mesmo quando uma verificacao falha. Nenhum segredo de producao e necessario.
 503 quando uma dependência como o banco está indisponível). Não expõe detalhes,
 componentes ou credenciais. Outros caminhos de gestão continuam negados.
 O desligamento é gracioso, com até 20 segundos por fase.
+
+## Docker
+
+Veja [operação com Docker Compose](docs/OPERATIONS.md). Após configurar as mesmas
+credenciais externas, `docker compose up --build --wait` inicia API e PostgreSQL
+18.7 com volume persistente e healthcheck. A API fica restrita ao localhost.

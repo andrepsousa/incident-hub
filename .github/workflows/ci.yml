@@ -58,3 +58,5 @@ jobs:
         with:
           name: test-reports
           path: target/surefire-reports/
+      - name: Verify container startup, security and database health recovery
+        run: python3 scripts/container_smoke.py

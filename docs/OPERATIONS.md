@@ -1,0 +1,34 @@
+# Executar com Docker Compose
+
+Requer Docker Engine/Desktop com Compose v2 e acesso às imagens Temurin 21 e
+PostgreSQL 18.7 e ao Maven Central. Configure no ambiente `DB_PASSWORD`,
+`APP_OPERATOR_USERNAME`, `APP_OPERATOR_PASSWORD_HASH`, `APP_VIEWER_USERNAME` e
+`APP_VIEWER_PASSWORD_HASH`, conforme o README e SECURITY.md. Não versione senhas
+ou hashes. Valores definidos no ambiente são passados diretamente; não grave hashes
+com `$` sem aspas em arquivos de interpolação.
+
+```powershell
+docker compose up --build --wait
+Invoke-RestMethod http://localhost:8080/actuator/health
+docker compose down
+```
+
+`APP_PORT` pode mudar a porta local. A API só é publicada em 127.0.0.1; o banco
+não publica porta no host. O volume `postgres_data` preserva dados entre reinícios.
+`down` preserva o volume; `down --volumes` apaga os dados e não deve ser usado para
+parar um ambiente com dados que precisam ser mantidos. Senhas de um volume existente
+não são alteradas apenas por mudar variáveis: faça a rotação no banco separadamente.
+
+A imagem é construída com Maven wrapper em Java 21 e executa com JRE 21 como UID
+10001. O build da imagem pula os testes por não ter banco disponível; o CI executa
+`verify` completo com PostgreSQL isolado antes do teste de contêiner. Não há senha
+embutida na imagem. As tags são explícitas, mas não fixadas por digest.
+
+O healthcheck consulta /actuator/health. O status agregado inclui o banco e retorna
+503 quando indisponível, sem detalhes internos. O CI sobe um projeto Compose único
+com volume descartável, verifica UID, autenticação, parada/retorno do banco e remove
+somente esse projeto ao terminar. Não usa o banco de desenvolvimento.
+
+A configuração é para execução local reproduzível; HTTPS, backup/restauração,
+limites de recursos e configuração de proxy devem ser definidos para implantação.
+O período de parada do contêiner é 30s, maior que a fase graciosa da aplicação (20s).

@@ -258,3 +258,10 @@ Checkout Linux existente limpo reutilizado apos fetch/ff-only; Windows preservad
 Primeira entrega operacional: Actuator health publico e minimo, demais caminhos
 de gestao negados, encerramento gracioso. Testes passam pela cadeia real de seguranca.
 Proxima parte: imagem Java 21 nao-root, Compose PostgreSQL isolado e smoke no CI.
+
+Segunda entrega de 2026-12-22: Dockerfile multi-stage com wrapper/Java 21 e JRE
+nao-root, Compose PostgreSQL 18.7 sem porta externa e volume persistente.
+CI acrescenta smoke de container em projeto/volume unicos: UID, autenticacao,
+saude publica minima, indisponibilidade/recuperacao real do banco e limpeza final.
+Ambiente local sem Docker; nao declarar imagem validada sem esse CI aprovado.
+Guia OPERATIONS.md documenta configuracao, persistencia e limites de implantacao.

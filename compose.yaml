@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: incidenthub
+      POSTGRES_USER: incidenthub
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U incidenthub -d incidenthub"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/incidenthub
+      SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: 3000
+      SPRING_DATASOURCE_HIKARI_VALIDATION_TIMEOUT: 2000
+      DB_USERNAME: incidenthub
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      APP_OPERATOR_USERNAME: ${APP_OPERATOR_USERNAME:?Set APP_OPERATOR_USERNAME}
+      APP_OPERATOR_PASSWORD_HASH: ${APP_OPERATOR_PASSWORD_HASH:?Set APP_OPERATOR_PASSWORD_HASH}
+      APP_VIEWER_USERNAME: ${APP_VIEWER_USERNAME:?Set APP_VIEWER_USERNAME}
+      APP_VIEWER_PASSWORD_HASH: ${APP_VIEWER_PASSWORD_HASH:?Set APP_VIEWER_PASSWORD_HASH}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    stop_grace_period: 30s
+volumes:
+  postgres_data:
