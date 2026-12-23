@@ -8,6 +8,8 @@ import time
 import urllib.request
 import urllib.error
 import uuid
+import tempfile
+import sys
 
 env = os.environ.copy()
 fixtures = dict(line.split('=', 1) for line in Path('src/test/resources/application-test.properties').read_text().splitlines()
@@ -43,6 +45,35 @@ try:
     assert health == (200, {'status': 'UP'}), health
     assert get('/api/me')[0] == 401
     assert get('/api/me', 'operator-test:test-operator-only') == (200, {'username': 'operator-test', 'roles': ['OPERATOR']})
+    def sql(database, query):
+        return compose('exec', '-T', 'db', 'psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', 'incidenthub',
+                       '-d', database, '-At', '-c', query).strip()
+
+    sql('incidenthub', """INSERT INTO incidents (id,code,title,description,severity,status,affected_service,created_at,updated_at)
+        VALUES ('00000000-0000-0000-0000-000000000009','BACKUP-CI','Backup probe','Recovery verification',
+        'P2_HIGH','INVESTIGATING','QueueHandler',now(),now());
+        INSERT INTO incident_notes (incident_id,content,created_at,author) VALUES
+        ('00000000-0000-0000-0000-000000000009','Legacy note',now(),NULL),
+        ('00000000-0000-0000-0000-000000000009','Authenticated note',now(),'operator-test');
+        INSERT INTO incident_status_history (incident_id,from_status,to_status,changed_at) VALUES
+        ('00000000-0000-0000-0000-000000000009','OPEN','INVESTIGATING',now());
+        SELECT nextval('incident_code_seq');""")
+    queries = ["SELECT row_to_json(i)::text FROM incidents i WHERE code='BACKUP-CI'",
+               "SELECT json_agg(n ORDER BY id)::text FROM incident_notes n",
+               "SELECT json_agg(h ORDER BY id)::text FROM incident_status_history h",
+               "SELECT count(*) FROM flyway_schema_history WHERE success"]
+    original = [sql('incidenthub', query) for query in queries]
+    with tempfile.TemporaryDirectory() as directory:
+        archive = str(Path(directory) / 'recovery.dump')
+        cli = [sys.executable, 'scripts/database_backup.py', '--project', project]
+        subprocess.run(cli + ['backup', archive], env=env, check=True)
+        assert subprocess.run(cli + ['backup', archive], env=env, capture_output=True).returncode != 0
+        subprocess.run(cli + ['restore', archive, 'restore_smoke'], env=env, check=True)
+        assert original == [sql('restore_smoke', query) for query in queries]
+        assert sql('restore_smoke', "SELECT nextval('incident_code_seq')") == '2'
+        assert subprocess.run(cli + ['restore', archive, 'restore_smoke'], env=env, capture_output=True).returncode != 0
+        assert original == [sql('incidenthub', query) for query in queries]
+    print('Backup smoke passed: incidents, notes/authors, history, migrations and sequence restored; overwrite refused')
     compose('stop', 'db')
     for attempt in range(40):
         status, body = get('/actuator/health')

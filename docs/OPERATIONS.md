@@ -32,3 +32,32 @@ somente esse projeto ao terminar. Não usa o banco de desenvolvimento.
 A configuração é para execução local reproduzível; HTTPS, backup/restauração,
 limites de recursos e configuração de proxy devem ser definidos para implantação.
 O período de parada do contêiner é 30s, maior que a fase graciosa da aplicação (20s).
+
+## Backup lógico e ensaio de restauração
+
+Com Python 3 e o Compose em execução, usando as mesmas variáveis de ambiente:
+
+```powershell
+New-Item -ItemType Directory -Force backups
+python scripts/database_backup.py backup backups/incidenthub-20261223.dump
+python scripts/database_backup.py restore backups/incidenthub-20261223.dump restore_ensaio
+```
+
+Use um nome de arquivo novo a cada execução. O script usa pg_dump -Fc do próprio
+PostgreSQL 18.7 e publica o arquivo completo sem sobrescrever arquivos existentes.
+A publicação usa hard link no mesmo filesystem; se não for suportado, falha sem
+substituir o destino. O diretório deve existir. `--project NOME` antes da ação
+seleciona um projeto Compose explícito.
+
+A restauração valida o catálogo do arquivo e cria obrigatoriamente um banco novo
+com prefixo restore_. Se já existir, recusa. Não executa clean/drop e nunca altera
+o banco incidenthub. Em falha, o banco novo é mantido para inspeção; escolha outro
+nome após investigar. Não repointe a aplicação automaticamente para o ensaio.
+
+Arquivos contêm dados sensíveis sem criptografia; proteja acesso e mantenha cópia
+fora da máquina. No POSIX são criados com modo 0600; no Windows configure ACLs.
+Restaure somente arquivos de origem confiável. Roles/globais, credenciais externas,
+WAL/PITR, retenção e cópias externas não fazem parte deste backup lógico.
+
+O CI restaura em banco novo e compara incidentes, notas com autor/legado, histórico,
+migrations e sequência. Também testa recusa de sobrescrita e preservação da origem.

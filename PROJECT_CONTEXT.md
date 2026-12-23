@@ -272,3 +272,11 @@ permanece inalterada; diagnostico do status/corpo publico adicionado antes de re
 Diagnostico confirmou grupos liveness/readiness automaticos no container. Probes
 automaticas desabilitadas explicitamente para manter contrato publico somente status;
 teste reforcado para rejeitar groups. CI completo e smoke precisam passar novamente.
+
+Em 2026-12-23, main 20bb6c7 e CI 51059206681 aprovados: 130 testes e smoke
+real de container. Checkout Linux limpo reutilizado apos fetch/ff-only; Windows preservado.
+Primeira entrega: CLI Python de pg_dump custom e restore somente em banco restore_*
+novo; sem clean/drop ou overwrite. Smoke do CI compara dados, autoria, historico,
+migrations e sequencia restaurados, verifica recusas e preservacao da origem.
+Backups ignorados no Git/contexto Docker; guia documenta protecao e limites.
+Proxima parte: limites de memoria/CPU/processos do Compose com verificacao real.
