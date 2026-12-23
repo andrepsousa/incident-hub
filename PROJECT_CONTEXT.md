@@ -280,3 +280,9 @@ novo; sem clean/drop ou overwrite. Smoke do CI compara dados, autoria, historico
 migrations e sequencia restaurados, verifica recusas e preservacao da origem.
 Backups ignorados no Git/contexto Docker; guia documenta protecao e limites.
 Proxima parte: limites de memoria/CPU/processos do Compose com verificacao real.
+
+Segunda entrega: limites reais de memoria/CPU/PIDs/swap no Compose (app 1 GiB/1,5 CPU,
+db 512 MiB/1 CPU). Smoke inspeciona HostConfig e executa o fluxo operacional sob
+os limites. Valores iniciais locais, sem alegacao de dimensionamento por carga.
+Confirmar CI completo de recuperacao e limites antes de publicar; proxima prioridade
+apos operacao local: indicadores operacionais, mantendo TLS/backup externo como limites.

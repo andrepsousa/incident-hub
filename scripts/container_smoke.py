@@ -41,6 +41,14 @@ try:
     container = compose('ps', '-q', 'app').strip()
     user = subprocess.check_output(['docker', 'inspect', '--format', '{{.Config.User}}', container], text=True).strip()
     assert user == '10001:10001', user
+    for service, memory, cpus, pids in [('app', 1024**3, 1500000000, 256), ('db', 512*1024**2, 1000000000, 128)]:
+        service_id = compose('ps', '-q', service).strip()
+        settings = json.loads(subprocess.check_output(['docker', 'inspect', '--format', '{{json .HostConfig}}', service_id], text=True))
+        assert settings['Memory'] == memory, service
+        assert settings['MemorySwap'] == memory, service
+        assert settings['NanoCpus'] == cpus, service
+        assert settings['PidsLimit'] == pids, service
+    print('Resource smoke passed: memory, CPU, process and swap limits enforced')
     health = get('/actuator/health')
     assert health == (200, {'status': 'UP'}), health
     assert get('/api/me')[0] == 401

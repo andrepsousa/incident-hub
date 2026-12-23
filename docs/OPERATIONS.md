@@ -61,3 +61,18 @@ WAL/PITR, retenção e cópias externas não fazem parte deste backup lógico.
 
 O CI restaura em banco novo e compara incidentes, notas com autor/legado, histórico,
 migrations e sequência. Também testa recusa de sobrescrita e preservação da origem.
+
+## Limites de recursos
+
+O Compose aplica limites locais de memória, CPU e processos (sem depender de Swarm):
+
+| Serviço | Memória | CPU | Processos/threads | Memória + swap |
+| --- | --- | --- | --- | --- |
+| app | 1 GiB | 1,5 | 256 | 1 GiB |
+| db | 512 MiB | 1 | 128 | 512 MiB |
+
+Swap adicional fica desabilitado quando o host suporta esse controle. A JVM usa
+até 75% da memória disponível para heap; o restante precisa acomodar memória nativa,
+threads e o healthcheck. Esses valores são iniciais para demonstração local, sem
+teste de carga. Ajuste o Compose conforme medições antes de implantar. O CI inspeciona
+os limites efetivos via Docker e roda os testes operacionais dentro deles.

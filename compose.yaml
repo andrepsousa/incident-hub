@@ -1,6 +1,10 @@
 services:
   db:
     image: postgres:18.7
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
     environment:
       POSTGRES_DB: incidenthub
       POSTGRES_USER: incidenthub
@@ -14,6 +18,10 @@ services:
       retries: 12
   app:
     build: .
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 1.5
+    pids_limit: 256
     environment:
       DB_URL: jdbc:postgresql://db:5432/incidenthub
       SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT: 3000

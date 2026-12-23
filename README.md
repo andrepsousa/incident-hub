@@ -230,3 +230,6 @@ O desligamento é gracioso, com até 20 segundos por fase.
 Veja [operação com Docker Compose](docs/OPERATIONS.md). Após configurar as mesmas
 credenciais externas, `docker compose up --build --wait` inicia API e PostgreSQL
 18.7 com volume persistente e healthcheck. A API fica restrita ao localhost.
+
+O [guia operacional](docs/OPERATIONS.md) também inclui backup lógico, restauração
+em banco novo e limites de recursos conferidos pelo CI.
