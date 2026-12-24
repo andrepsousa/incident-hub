@@ -286,3 +286,9 @@ db 512 MiB/1 CPU). Smoke inspeciona HostConfig e executa o fluxo operacional sob
 os limites. Valores iniciais locais, sem alegacao de dimensionamento por carga.
 Confirmar CI completo de recuperacao e limites antes de publicar; proxima prioridade
 apos operacao local: indicadores operacionais, mantendo TLS/backup externo como limites.
+
+Em 2026-12-24, main 607a557 e CI 51333451940 aprovados: 130 testes,
+backup/restore e limites reais. Checkout Linux limpo reutilizado; Windows preservado.
+Indicadores primeira parte: GET /api/reports/summary com contagens por status e
+severidade, zeros para grupos ausentes, filtro opcional por servico. Consulta SQL
+agregada unica; acesso VIEWER/OPERATOR. Proxima parte: duracoes de resolucao.

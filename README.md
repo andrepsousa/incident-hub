@@ -233,3 +233,10 @@ credenciais externas, `docker compose up --build --wait` inicia API e PostgreSQL
 
 O [guia operacional](docs/OPERATIONS.md) também inclui backup lógico, restauração
 em banco novo e limites de recursos conferidos pelo CI.
+
+## Indicadores operacionais
+
+`GET /api/reports/summary?affectedService=QueueHandler` retorna `total`, `byStatus`
+e `bySeverity`, incluindo grupos com zero. VIEWER e OPERATOR podem consultar.
+O filtro opcional usa correspondência exata sem diferenciar caixa e remove espaços
+externos. Sem filtro, inclui todos os incidentes; não há janela temporal nesta versão.

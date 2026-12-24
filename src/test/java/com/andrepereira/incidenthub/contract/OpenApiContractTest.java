@@ -1,6 +1,7 @@
 package com.andrepereira.incidenthub.contract;
 
 import com.andrepereira.incidenthub.controller.IncidentController;
+import com.andrepereira.incidenthub.controller.IncidentReportController;
 import com.andrepereira.incidenthub.controller.CsrfController;
 import com.andrepereira.incidenthub.controller.CurrentUserController;
 import com.andrepereira.incidenthub.controller.IncidentNoteController;
@@ -29,7 +30,7 @@ class OpenApiContractTest {
 
     @Test
     void documentsExactlyTheImplementedOperations() {
-        var mvc = MockMvcBuilders.standaloneSetup(new IncidentController(null), new IncidentNoteController(null), new CsrfController(), new CurrentUserController()).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new IncidentController(null), new IncidentNoteController(null), new CsrfController(), new CurrentUserController(), new IncidentReportController(null)).build();
         var mappings = mvc.getDispatcherServlet().getWebApplicationContext()
                 .getBean(RequestMappingHandlerMapping.class);
         var actual = new TreeSet<String>();
@@ -61,7 +62,7 @@ class OpenApiContractTest {
                 strings(contract.at("/components/schemas/IncidentSeverity/enum")));
         for (var type : List.of(IncidentResponse.class, IncidentNoteResponse.class,
                 IncidentPageResponse.class, IncidentNotePageResponse.class, IncidentStatusHistoryResponse.class,
-                CreateIncidentRequest.class, CreateIncidentNoteRequest.class, UpdateIncidentStatusRequest.class, CsrfResponse.class, CurrentUserResponse.class)) {
+                CreateIncidentRequest.class, CreateIncidentNoteRequest.class, UpdateIncidentStatusRequest.class, CsrfResponse.class, CurrentUserResponse.class, IncidentSummaryResponse.class)) {
             var expected = Arrays.stream(type.getRecordComponents()).map(c -> c.getName()).collect(Collectors.toSet());
             var schema = contract.at("/components/schemas/" + type.getSimpleName());
             var properties = schema.path("properties").properties().stream().map(Map.Entry::getKey).collect(Collectors.toSet());

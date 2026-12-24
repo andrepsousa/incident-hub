@@ -28,6 +28,10 @@
     {
       "name": "Security",
       "description": "Autenticação e proteção de escritas."
+    },
+    {
+      "name": "Reports",
+      "description": "Indicadores operacionais de leitura."
     }
   ],
   "paths": {
@@ -663,6 +667,67 @@
           }
         }
       }
+    },
+    "/api/reports/summary": {
+      "get": {
+        "operationId": "getIncidentSummary",
+        "summary": "Contar incidentes por status e severidade",
+        "tags": [
+          "Reports"
+        ],
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AffectedService"
+          }
+        ],
+        "description": "Consulta única agregada, sem carregar incidentes. Sem período temporal: todos os incidentes atuais. affectedService usa igualdade sem diferenciar caixa e remove espaços externos. Zeros para grupos ausentes. Consultas separadas não formam snapshot comum.",
+        "responses": {
+          "200": {
+            "description": "Contagens atuais.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentSummaryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes/inválidas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil não permitido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1019,6 +1084,39 @@
               ]
             },
             "description": "Perfis da conta atual, ordenados. Não inclui credenciais."
+          }
+        }
+      },
+      "IncidentSummaryResponse": {
+        "type": "object",
+        "required": [
+          "total",
+          "byStatus",
+          "bySeverity"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "byStatus": {
+            "type": "object",
+            "description": "Todos os status, inclusive zeros. Soma igual a total.",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          "bySeverity": {
+            "type": "object",
+            "description": "Todas as severidades, inclusive zeros. Soma igual a total.",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
           }
         }
       }
