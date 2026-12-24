@@ -728,6 +728,67 @@
           }
         }
       }
+    },
+    "/api/reports/resolution": {
+      "get": {
+        "operationId": "getIncidentResolutionIndicators",
+        "summary": "Consultar durações de resolução",
+        "tags": [
+          "Reports"
+        ],
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AffectedService"
+          }
+        ],
+        "description": "Uma consulta agregada. Somente status RESOLVED/CLOSED com resolvedAt >= createdAt. Duração em segundos entre criação e resolução (não fechamento). Exclui resolvedAt null e intervalos negativos. Sem amostras: contagem zero e durações null. Datas locais sem fuso: não representa necessariamente tempo UTC decorrido durante mudanças de relógio. Sem janela temporal; filtro opcional exato de serviço sem diferenciar caixa.",
+        "responses": {
+          "400": {
+            "description": "Filtro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes/inválidas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil não permitido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Duracoes de resolucao.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentResolutionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1117,6 +1178,40 @@
               "format": "int64",
               "minimum": 0
             }
+          }
+        }
+      },
+      "IncidentResolutionResponse": {
+        "type": "object",
+        "required": [
+          "resolvedCount",
+          "averageSeconds",
+          "minimumSeconds",
+          "maximumSeconds"
+        ],
+        "properties": {
+          "resolvedCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "averageSeconds": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Segundos com fração; null quando não há amostras elegíveis."
+          },
+          "minimumSeconds": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Segundos com fração; null quando não há amostras elegíveis."
+          },
+          "maximumSeconds": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Segundos com fração; null quando não há amostras elegíveis."
           }
         }
       }

@@ -2,6 +2,7 @@ package com.andrepereira.incidenthub.service;
 
 import com.andrepereira.incidenthub.domain.*;
 import com.andrepereira.incidenthub.dto.IncidentSummaryResponse;
+import com.andrepereira.incidenthub.dto.IncidentResolutionResponse;
 import com.andrepereira.incidenthub.exception.InvalidIncidentQueryException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,19 @@ public class IncidentReportService {
             total += amount;
         }
         return new IncidentSummaryResponse(total, statuses, severities);
+    }
+
+    @Transactional(readOnly = true)
+    public IncidentResolutionResponse resolution(String affectedService) {
+        String service = normalize(affectedService);
+        return jdbc.queryForObject("select count(*) as amount, avg(extract(epoch from (resolved_at-created_at))) as average_seconds, "
+                        + "min(extract(epoch from (resolved_at-created_at))) as minimum_seconds, "
+                        + "max(extract(epoch from (resolved_at-created_at))) as maximum_seconds from incidents "
+                        + "where status in ('RESOLVED', 'CLOSED') and resolved_at >= created_at "
+                        + (service == null ? "" : "and lower(affected_service) = lower(?)"),
+                (rs, index) -> new IncidentResolutionResponse(rs.getLong("amount"), rs.getBigDecimal("average_seconds"),
+                        rs.getBigDecimal("minimum_seconds"), rs.getBigDecimal("maximum_seconds")),
+                service == null ? new Object[]{} : new Object[]{service});
     }
 
     private String normalize(String service) {

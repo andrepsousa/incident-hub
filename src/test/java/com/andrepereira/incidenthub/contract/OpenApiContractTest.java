@@ -62,7 +62,7 @@ class OpenApiContractTest {
                 strings(contract.at("/components/schemas/IncidentSeverity/enum")));
         for (var type : List.of(IncidentResponse.class, IncidentNoteResponse.class,
                 IncidentPageResponse.class, IncidentNotePageResponse.class, IncidentStatusHistoryResponse.class,
-                CreateIncidentRequest.class, CreateIncidentNoteRequest.class, UpdateIncidentStatusRequest.class, CsrfResponse.class, CurrentUserResponse.class, IncidentSummaryResponse.class)) {
+                CreateIncidentRequest.class, CreateIncidentNoteRequest.class, UpdateIncidentStatusRequest.class, CsrfResponse.class, CurrentUserResponse.class, IncidentSummaryResponse.class, IncidentResolutionResponse.class)) {
             var expected = Arrays.stream(type.getRecordComponents()).map(c -> c.getName()).collect(Collectors.toSet());
             var schema = contract.at("/components/schemas/" + type.getSimpleName());
             var properties = schema.path("properties").properties().stream().map(Map.Entry::getKey).collect(Collectors.toSet());

@@ -23,8 +23,51 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestExecutionListeners(DependencyInjectionTestExecutionListener.class)
 class IncidentReportTest {
     @Autowired IncidentReportService reports;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired IncidentService incidents;
     @Autowired WebApplicationContext context;
+
+    @Test
+    void resolutionUsesPersistedDurationsIncludingClosedAndExcludesInvalidSamples() {
+        String name = "Timing-" + UUID.randomUUID();
+        var ids = java.util.stream.IntStream.range(0, 4).mapToObj(n -> incidents.create(
+                new CreateIncidentRequest("Timing", "Failure", IncidentSeverity.P2_HIGH, name)).id()).toList();
+        jdbc.update("update incidents set status='RESOLVED', created_at=timestamp '2026-12-24 10:00:00', resolved_at=timestamp '2026-12-24 10:01:00.5' where id=?", ids.get(0));
+        jdbc.update("update incidents set status='CLOSED', created_at=timestamp '2026-12-24 10:00:00', resolved_at=timestamp '2026-12-24 10:03:00.5' where id=?", ids.get(1));
+        jdbc.update("update incidents set status='RESOLVED', created_at=timestamp '2026-12-24 10:00:00', resolved_at=timestamp '2026-12-24 09:00:00' where id=?", ids.get(2));
+        jdbc.update("update incidents set resolved_at=timestamp '2026-12-24 11:00:00' where id=?", ids.get(3));
+        var result = reports.resolution("  " + name.toUpperCase(Locale.ROOT) + "  ");
+        assertEquals(2, result.resolvedCount());
+        assertEquals(0, new java.math.BigDecimal("120.5").compareTo(result.averageSeconds()));
+        assertEquals(0, new java.math.BigDecimal("60.5").compareTo(result.minimumSeconds()));
+        assertEquals(0, new java.math.BigDecimal("180.5").compareTo(result.maximumSeconds()));
+        assertEquals(4, reports.summary(name).total());
+    }
+
+    @Test
+    void resolutionReturnsNullDurationsWithoutSamplesAndRejectsInvalidFilter() {
+        var result = reports.resolution("Missing-" + UUID.randomUUID());
+        assertEquals(0, result.resolvedCount());
+        assertNull(result.averageSeconds());
+        assertNull(result.minimumSeconds());
+        assertNull(result.maximumSeconds());
+        assertThrows(InvalidIncidentQueryException.class, () -> reports.resolution(" "));
+    }
+
+    @Test
+    void resolutionRequiresAuthenticationAndAllowsBothReadRoles() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build();
+        mvc.perform(get("/api/reports/resolution")).andExpect(status().isUnauthorized());
+        for (String credentials : List.of("viewer-test:test-viewer-only", "operator-test:test-operator-only")) {
+            String basic = "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            mvc.perform(get("/api/reports/resolution").param("affectedService", "missing-" + UUID.randomUUID()).header("Authorization", basic))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.resolvedCount").value(0))
+                    .andExpect(content().json("{\"resolvedCount\":0,\"averageSeconds\":null,\"minimumSeconds\":null,\"maximumSeconds\":null}"));
+            mvc.perform(get("/api/reports/resolution").param("affectedService", " ").header("Authorization", basic))
+                    .andExpect(status().isBadRequest());
+        }
+    }
 
     @Test
     void aggregatesPersistedRowsAndFiltersBeforeCounting() {

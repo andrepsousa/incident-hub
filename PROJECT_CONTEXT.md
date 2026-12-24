@@ -292,3 +292,11 @@ backup/restore e limites reais. Checkout Linux limpo reutilizado; Windows preser
 Indicadores primeira parte: GET /api/reports/summary com contagens por status e
 severidade, zeros para grupos ausentes, filtro opcional por servico. Consulta SQL
 agregada unica; acesso VIEWER/OPERATOR. Proxima parte: duracoes de resolucao.
+
+Segunda parte: GET /api/reports/resolution calcula count/media/min/max de segundos
+entre criacao e resolvedAt para RESOLVED/CLOSED com intervalo nao negativo.
+Sem amostras: zero e duracoes null. Filtro por servico igual ao summary. SQL agregado,
+sem carregar entidades; testes usam timestamps persistidos controlados, CLOSED,
+fracao, exclusao de intervalos invalidos, acesso real e contrato OpenAPI atualizado.
+Limitacao: datas locais sem fuso, sem janela temporal/SLA. Proxima evolucao: filtros
+temporais dos indicadores e agrupamento por servico, com limites de cardinalidade.
