@@ -300,3 +300,9 @@ sem carregar entidades; testes usam timestamps persistidos controlados, CLOSED,
 fracao, exclusao de intervalos invalidos, acesso real e contrato OpenAPI atualizado.
 Limitacao: datas locais sem fuso, sem janela temporal/SLA. Proxima evolucao: filtros
 temporais dos indicadores e agrupamento por servico, com limites de cardinalidade.
+
+Em 2026-12-25, main 234b977 e CI 51585944686 aprovados (136 testes e smoke).
+Checkout Linux limpo reutilizado apos fetch/ff-only; Windows preservado.
+Primeira entrega: janelas opcionais createdFrom inclusivo / createdBefore exclusivo
+na criacao, compartilhadas por summary/resolution; validacao estrita ISO local
+sem offset e inicio < fim. Testes reais verificam fronteiras e erros HTTP.

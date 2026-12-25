@@ -239,13 +239,18 @@ em banco novo e limites de recursos conferidos pelo CI.
 `GET /api/reports/summary?affectedService=QueueHandler` retorna `total`, `byStatus`
 e `bySeverity`, incluindo grupos com zero. VIEWER e OPERATOR podem consultar.
 O filtro opcional usa correspondência exata sem diferenciar caixa e remove espaços
-externos. Sem filtro, inclui todos os incidentes; não há janela temporal nesta versão.
+externos. Sem filtro, inclui todos os incidentes; a janela temporal é opcional.
 
 `GET /api/reports/resolution?affectedService=QueueHandler` retorna `resolvedCount`,
 `averageSeconds`, `minimumSeconds` e `maximumSeconds`. Considera somente RESOLVED/CLOSED
 com `resolvedAt >= createdAt`. Duração é até a resolução, não até o fechamento;
 amostras ausentes ou negativas ficam excluídas. Sem amostras, durações são null.
 Segundos podem ter fração. As datas são locais sem fuso; mudanças de relógio podem
-afetar o cálculo. Não há janela temporal ou SLA nesta versão. Cada endpoint usa uma
+afetar o cálculo. Não há SLA nesta versão. Cada endpoint usa uma
 consulta agregada; leituras separadas não compartilham snapshot. VIEWER/OPERATOR
 podem consultar, sem alterar incidentes ou histórico.
+
+Os indicadores aceitam `createdFrom` (inclusivo) e `createdBefore` (exclusivo),
+ambos opcionais, por `createdAt`. Use ISO local sem offset, como
+`2026-12-25T00:00:00`. Inicio >= fim, datas invalidas, vazias ou com offset retornam
+400. No relatório de resolução, o período seleciona a criação, não a resolução.

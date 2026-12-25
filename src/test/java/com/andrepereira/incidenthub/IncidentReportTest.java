@@ -28,6 +28,38 @@ class IncidentReportTest {
     @Autowired WebApplicationContext context;
 
     @Test
+    void creationWindowIsHalfOpenAndSharedBySummaryAndResolution() {
+        String name = "Window-" + UUID.randomUUID();
+        var ids = java.util.stream.IntStream.range(0, 3).mapToObj(n -> incidents.create(
+                new CreateIncidentRequest("Window", "Failure", IncidentSeverity.P2_HIGH, name)).id()).toList();
+        for (int n = 0; n < 3; n++) {
+            var time = java.time.LocalDateTime.of(2026, 12, 25, 10 + n, 0);
+            jdbc.update("update incidents set status='RESOLVED',created_at=?,resolved_at=? where id=?",time,time.plusMinutes(1),ids.get(n));
+        }
+        assertEquals(1, reports.summary(name,"2026-12-25T11:00:00","2026-12-25T12:00:00").total());
+        assertEquals(1, reports.resolution(name,"2026-12-25T11:00:00","2026-12-25T12:00:00").resolvedCount());
+        assertEquals(2, reports.summary(name,null,"2026-12-25T12:00:00").total());
+        assertEquals(2, reports.summary(name,"2026-12-25T11:00:00",null).total());
+        assertEquals(0, reports.summary(name,"2027-01-01T00:00:00",null).total());
+    }
+
+    @Test
+    void rejectsInvalidDateWindowsThroughHttp() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build();
+        String basic = "Basic " + Base64.getEncoder().encodeToString("viewer-test:test-viewer-only".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        for (String route : List.of("summary", "resolution")) {
+            for (String value : List.of("", "2026-12-25", "2026-12-25T10:00:00Z", "2026-02-30T10:00:00", "bad")) {
+                mvc.perform(get("/api/reports/" + route).header("Authorization",basic).param("createdFrom",value))
+                        .andExpect(status().isBadRequest());
+            }
+            mvc.perform(get("/api/reports/" + route).header("Authorization",basic)
+                    .param("createdFrom","2026-12-25T12:00:00").param("createdBefore","2026-12-25T12:00:00"))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void resolutionUsesPersistedDurationsIncludingClosedAndExcludesInvalidSamples() {
         String name = "Timing-" + UUID.randomUUID();
         var ids = java.util.stream.IntStream.range(0, 4).mapToObj(n -> incidents.create(

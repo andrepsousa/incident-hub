@@ -682,9 +682,15 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/AffectedService"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedFrom"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedBefore"
           }
         ],
-        "description": "Consulta única agregada, sem carregar incidentes. Sem período temporal: todos os incidentes atuais. affectedService usa igualdade sem diferenciar caixa e remove espaços externos. Zeros para grupos ausentes. Consultas separadas não formam snapshot comum.",
+        "description": "Consulta única agregada, sem carregar incidentes. Sem janela informada: todos os incidentes atuais. affectedService usa igualdade sem diferenciar caixa e remove espaços externos. Zeros para grupos ausentes. Consultas separadas não formam snapshot comum.",
         "responses": {
           "200": {
             "description": "Contagens atuais.",
@@ -743,9 +749,15 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/AffectedService"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedFrom"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedBefore"
           }
         ],
-        "description": "Uma consulta agregada. Somente status RESOLVED/CLOSED com resolvedAt >= createdAt. Duração em segundos entre criação e resolução (não fechamento). Exclui resolvedAt null e intervalos negativos. Sem amostras: contagem zero e durações null. Datas locais sem fuso: não representa necessariamente tempo UTC decorrido durante mudanças de relógio. Sem janela temporal; filtro opcional exato de serviço sem diferenciar caixa.",
+        "description": "Uma consulta agregada. Somente status RESOLVED/CLOSED com resolvedAt >= createdAt. Duração em segundos entre criação e resolução (não fechamento). Exclui resolvedAt null e intervalos negativos. Sem amostras: contagem zero e durações null. Datas locais sem fuso: não representa necessariamente tempo UTC decorrido durante mudanças de relógio. Janela opcional na data de criação; filtro opcional exato de serviço sem diferenciar caixa.",
         "responses": {
           "400": {
             "description": "Filtro inválido.",
@@ -1270,6 +1282,22 @@
           "type": "string"
         },
         "description": "Comparação exata sem diferenciar caixa; remove espaços externos. Deve ter 1 a 100 caracteres após remoção; caso contrário 400. Combinado por AND."
+      },
+      "CreatedFrom": {
+        "name": "createdFrom",
+        "in": "query",
+        "description": "Inicio inclusivo na data de criacao. ISO local sem offset, exemplo 2026-12-25T00:00:00. Se ambos presentes, inicio deve ser menor que fim. Valores invalidos retornam 400.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "CreatedBefore": {
+        "name": "createdBefore",
+        "in": "query",
+        "description": "Fim exclusivo na data de criacao. ISO local sem offset, exemplo 2026-12-25T00:00:00. Se ambos presentes, inicio deve ser menor que fim. Valores invalidos retornam 400.",
+        "schema": {
+          "type": "string"
+        }
       }
     },
     "securitySchemes": {
