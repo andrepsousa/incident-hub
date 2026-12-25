@@ -801,6 +801,79 @@
           }
         }
       }
+    },
+    "/api/reports/services": {
+      "get": {
+        "operationId": "getServiceReports",
+        "summary": "Agrupar indicadores por serviço com paginação",
+        "tags": [
+          "Reports"
+        ],
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AffectedService"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedFrom"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedBefore"
+          },
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/Size"
+          }
+        ],
+        "description": "Agrupamento exato do nome armazenado (caixas diferentes são grupos distintos). Filtro affectedService continua sem diferenciar caixa. Ordena total DESC e nome em collation C ASC. totalElements conta grupos filtrados. Page=0, size=20, máximo 100; página além do fim retorna content vazio. Count e página na mesma transação repeatable-read. Média e amostras seguem regras de resolution, null sem amostras. Janela na criação.",
+        "responses": {
+          "200": {
+            "description": "Contagens atuais.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentServiceReportPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes/inválidas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil não permitido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1224,6 +1297,64 @@
             "nullable": true,
             "minimum": 0,
             "description": "Segundos com fração; null quando não há amostras elegíveis."
+          }
+        }
+      },
+      "IncidentServiceReportResponse": {
+        "type": "object",
+        "required": [
+          "affectedService",
+          "total",
+          "resolvedCount",
+          "averageSeconds"
+        ],
+        "properties": {
+          "affectedService": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resolvedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "averageSeconds": {
+            "type": "number",
+            "nullable": true
+          }
+        }
+      },
+      "IncidentServiceReportPage": {
+        "type": "object",
+        "required": [
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentServiceReportResponse"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

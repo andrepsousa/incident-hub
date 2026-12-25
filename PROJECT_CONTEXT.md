@@ -306,3 +306,11 @@ Checkout Linux limpo reutilizado apos fetch/ff-only; Windows preservado.
 Primeira entrega: janelas opcionais createdFrom inclusivo / createdBefore exclusivo
 na criacao, compartilhadas por summary/resolution; validacao estrita ISO local
 sem offset e inicio < fim. Testes reais verificam fronteiras e erros HTTP.
+
+Segunda entrega de 2026-12-25: GET /api/reports/services com grupos exatos,
+paginacao limitada a 100, totais de grupos filtrados e ordenacao total DESC/nome C ASC.
+Count e pagina compartilham repeatable-read. Filtros temporais/servico reutilizados;
+media segue elegibilidade da resolucao. Testes cobrem desempate, grupos por caixa,
+fronteiras, totais, paginas vazias, limites e autenticacao HTTP real.
+Proxima prioridade: avaliar indices com EXPLAIN e dados representativos antes de
+ampliar consultas; continuam limites de datas locais e ausencia de regras SLA.

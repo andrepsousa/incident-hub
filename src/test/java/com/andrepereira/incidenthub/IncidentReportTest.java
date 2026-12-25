@@ -28,6 +28,54 @@ class IncidentReportTest {
     @Autowired WebApplicationContext context;
 
     @Test
+    void serviceGroupsAreBoundedAndOrderedWithFilteredGroupTotals() {
+        String name = "Group-" + UUID.randomUUID();
+        String upper = name.toUpperCase(Locale.ROOT);
+        var first = incidents.create(new CreateIncidentRequest("First", "Failure", IncidentSeverity.P2_HIGH, name));
+        incidents.create(new CreateIncidentRequest("Second", "Failure", IncidentSeverity.P2_HIGH, name));
+        incidents.create(new CreateIncidentRequest("Upper", "Failure", IncidentSeverity.P2_HIGH, upper));
+        incidents.create(new CreateIncidentRequest("Excluded", "Failure", IncidentSeverity.P2_HIGH, name + "-other"));
+        jdbc.update("update incidents set status='CLOSED',created_at=timestamp '2026-12-25 10:00:00',resolved_at=timestamp '2026-12-25 10:01:00' where id=?", first.id());
+        var page = reports.services(name,null,null,0,1);
+        assertEquals(2, page.totalElements());
+        assertEquals(2, page.totalPages());
+        assertEquals(name, page.content().getFirst().affectedService());
+        assertEquals(2, page.content().getFirst().total());
+        assertEquals(1, page.content().getFirst().resolvedCount());
+        assertEquals(0, new java.math.BigDecimal("60").compareTo(page.content().getFirst().averageSeconds()));
+        assertNull(reports.services(name,null,null,1,1).content().getFirst().averageSeconds());
+        assertTrue(reports.services(name,null,null,2,1).content().isEmpty());
+        incidents.create(new CreateIncidentRequest("Tie", "Failure", IncidentSeverity.P2_HIGH, upper));
+        assertEquals(upper, reports.services(name,null,null,0,1).content().getFirst().affectedService());
+        assertEquals(1, reports.services(name,"2026-12-25T10:00:00","2026-12-25T10:01:00",0,20).totalElements());
+    }
+
+    @Test
+    void serviceGroupingRejectsUnboundedRequestsAndReturnsEmptyMetadata() {
+        assertThrows(InvalidIncidentQueryException.class, () -> reports.services(null,null,null,-1,20));
+        assertThrows(InvalidIncidentQueryException.class, () -> reports.services(null,null,null,0,101));
+        assertThrows(InvalidIncidentQueryException.class, () -> reports.services(null,null,null,Integer.MAX_VALUE,100));
+        var empty = reports.services("missing-"+UUID.randomUUID(),null,null,0,20);
+        assertEquals(0, empty.totalElements());
+        assertEquals(0, empty.totalPages());
+        assertTrue(empty.content().isEmpty());
+    }
+
+    @Test
+    void serviceGroupingUsesRealReadRoleSecurityAndPaginationErrors() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build();
+        mvc.perform(get("/api/reports/services")).andExpect(status().isUnauthorized());
+        for (String credentials : List.of("viewer-test:test-viewer-only", "operator-test:test-operator-only")) {
+            String basic = "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            mvc.perform(get("/api/reports/services").header("Authorization",basic).param("affectedService","missing-"+UUID.randomUUID()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0)).andExpect(jsonPath("$.size").value(20));
+            mvc.perform(get("/api/reports/services").header("Authorization",basic).param("size","101"))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void creationWindowIsHalfOpenAndSharedBySummaryAndResolution() {
         String name = "Window-" + UUID.randomUUID();
         var ids = java.util.stream.IntStream.range(0, 3).mapToObj(n -> incidents.create(

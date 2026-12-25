@@ -1,6 +1,7 @@
 package com.andrepereira.incidenthub.controller;
 
 import com.andrepereira.incidenthub.dto.IncidentSummaryResponse;
+import com.andrepereira.incidenthub.dto.IncidentServiceReportPage;
 import com.andrepereira.incidenthub.dto.IncidentResolutionResponse;
 import com.andrepereira.incidenthub.service.IncidentReportService;
 import org.springframework.web.bind.annotation.*;
@@ -19,5 +20,11 @@ public class IncidentReportController {
     public IncidentResolutionResponse resolution(@RequestParam(required = false) String affectedService,
             @RequestParam(required = false) String createdFrom, @RequestParam(required = false) String createdBefore) {
         return service.resolution(affectedService, createdFrom, createdBefore);
+    }
+    @GetMapping("/services")
+    public IncidentServiceReportPage services(@RequestParam(required = false) String affectedService,
+            @RequestParam(required = false) String createdFrom, @RequestParam(required = false) String createdBefore,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return service.services(affectedService, createdFrom, createdBefore, page, size);
     }
 }

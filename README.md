@@ -254,3 +254,11 @@ Os indicadores aceitam `createdFrom` (inclusivo) e `createdBefore` (exclusivo),
 ambos opcionais, por `createdAt`. Use ISO local sem offset, como
 `2026-12-25T00:00:00`. Inicio >= fim, datas invalidas, vazias ou com offset retornam
 400. No relatório de resolução, o período seleciona a criação, não a resolução.
+
+`GET /api/reports/services?page=0&size=20` agrupa por nome exato armazenado,
+incluindo diferenças de caixa. Aceita os mesmos filtros de serviço e criação.
+Retorna `content`, `page`, `size`, `totalElements` (grupos) e `totalPages`.
+Cada grupo contém `affectedService`, `total`, `resolvedCount` e `averageSeconds`.
+Ordena por total decrescente e nome em collation C crescente. Size máximo 100;
+página além do fim retorna lista vazia. Count e página compartilham uma transação
+repeatable-read; páginas consultadas em momentos distintos não formam snapshot.

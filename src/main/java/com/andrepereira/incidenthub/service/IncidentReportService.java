@@ -8,6 +8,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.EnumMap;
+import com.andrepereira.incidenthub.dto.IncidentServiceReportResponse;
+import com.andrepereira.incidenthub.dto.IncidentServiceReportPage;
+import org.springframework.transaction.annotation.Isolation;
 import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
@@ -60,6 +63,26 @@ public class IncidentReportService {
                 (rs, index) -> new IncidentResolutionResponse(rs.getLong("amount"), rs.getBigDecimal("average_seconds"),
                         rs.getBigDecimal("minimum_seconds"), rs.getBigDecimal("maximum_seconds")),
                 filter.args());
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public IncidentServiceReportPage services(String affectedService, String createdFrom, String createdBefore, int page, int size) {
+        if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
+            throw new InvalidIncidentQueryException("Invalid report page or size (maximum size 100)");
+        }
+        var filter = filter(affectedService, createdFrom, createdBefore);
+        long total = jdbc.queryForObject("select count(distinct affected_service) from incidents where 1=1 " + filter.sql(), Long.class, filter.args());
+        var args = new ArrayList<Object>(java.util.Arrays.asList(filter.args()));
+        args.add(size);
+        args.add((long) page * size);
+        var content = jdbc.query("select affected_service, count(*) as total, "
+                + "count(*) filter (where status in ('RESOLVED','CLOSED') and resolved_at >= created_at) as resolved_count, "
+                + "avg(case when status in ('RESOLVED','CLOSED') and resolved_at >= created_at then extract(epoch from (resolved_at-created_at)) end) as average_seconds "
+                + "from incidents where 1=1 " + filter.sql()
+                + " group by affected_service order by total desc, affected_service collate \"C\" asc limit ? offset ?",
+                (rs, index) -> new IncidentServiceReportResponse(rs.getString("affected_service"), rs.getLong("total"),
+                        rs.getLong("resolved_count"), rs.getBigDecimal("average_seconds")), args.toArray());
+        return new IncidentServiceReportPage(content, page, size, total, (total + size - 1) / size);
     }
 
     private record Filter(String sql, Object[] args) {}
