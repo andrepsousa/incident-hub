@@ -321,3 +321,8 @@ Primeira entrega: experimento EXPLAIN com 100 mil linhas sinteticas/mil servicos
 tabela temporaria isolada e comparacao de indice candidato (lower(servico),created_at).
 Planos JSON publicados como artefato; resultados antes/depois devem ser identicos.
 Nao adicionar indice real sem conferir medicao; sem alegacao de benchmark de producao.
+
+O primeiro CI do experimento passou 141 testes Java, mas revelou JSON multilinha
+no psql. A captura agora serializa jsonb compacto por linha; o smoke preserva
+a excecao original mesmo quando o subprocesso nao capturou stderr. Revalidar
+o experimento completo antes de decidir a migracao de indice.

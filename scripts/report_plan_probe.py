@@ -12,7 +12,7 @@ group by status,severity"""
 def sample(stage):
     return f"""select json_build_object('stage','{stage}','postgres',current_setting('server_version'),
     'plan',pg_temp.capture_plan($query${QUERY}$query$),
-    'rows',(select coalesce(json_agg(r order by status,severity),'[]') from ({QUERY}) r));"""
+    'rows',(select coalesce(json_agg(r order by status,severity),'[]') from ({QUERY}) r))::jsonb::text;"""
 
 SQL = """
 CREATE TEMP TABLE report_probe (LIKE incidents INCLUDING DEFAULTS INCLUDING CONSTRAINTS);

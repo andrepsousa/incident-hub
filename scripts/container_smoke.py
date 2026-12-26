@@ -103,7 +103,7 @@ try:
 except subprocess.CalledProcessError as failure:
     # Do not emit Compose configuration or environment secrets.
     print('Container command failed:', failure.cmd[:4])
-    print(failure.stderr[-6000:])
+    print((failure.stderr or '')[-6000:])
     raise
 finally:
     compose('down', '--volumes', '--remove-orphans')
