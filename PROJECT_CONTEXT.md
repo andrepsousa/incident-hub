@@ -326,3 +326,13 @@ O primeiro CI do experimento passou 141 testes Java, mas revelou JSON multilinha
 no psql. A captura agora serializa jsonb compacto por linha; o smoke preserva
 a excecao original mesmo quando o subprocesso nao capturou stderr. Revalidar
 o experimento completo antes de decidir a migracao de indice.
+
+Experimento corrigido aprovado no CI 51948026034: 141 testes e smoke completos.
+Seq Scan custo 5227,52/3226 blocos locais; candidato Bitmap custo 35,69/11 blocos,
+mesmos oito resultados. Medicao sintetica, sem garantia de tempo em producao.
+Entrega seguinte: V6 cria indice nao unico (lower(affected_service),created_at).
+Upgrade V5-V6 testado em schema novo com dados existentes e servicos de caixas
+variadas; teste anterior fixa explicitamente sua fronteira V4-V5. Documentacao
+registra bloqueio de escritas da construcao comum e limites do experimento.
+Confirmar CI completo antes da publicacao; proximo passo: seletividade menor e
+custo de escrita antes de adicionar indices, sem inventar regra SLA/fuso.

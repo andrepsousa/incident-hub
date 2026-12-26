@@ -262,3 +262,7 @@ Cada grupo contém `affectedService`, `total`, `resolvedCount` e `averageSeconds
 Ordena por total decrescente e nome em collation C crescente. Size máximo 100;
 página além do fim retorna lista vazia. Count e página compartilham uma transação
 repeatable-read; páginas consultadas em momentos distintos não formam snapshot.
+
+Os [planos de consulta medidos](docs/QUERY_PLANS.md) descrevem o índice V6 para
+filtros de serviço/período, os limites da amostra sintética e a janela necessária
+para construção do índice em bases existentes.

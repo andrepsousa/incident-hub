@@ -35,7 +35,7 @@ class NoteAuthorMigrationTest {
         var before = jdbc.queryForMap("select id, incident_id, content, created_at from " + schema + ".incident_notes");
 
         var migrated = Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema)
-                .load().migrate();
+                .target("5").load().migrate();
         assertEquals(1, migrated.migrationsExecuted);
         assertEquals(before, jdbc.queryForMap("select id, incident_id, content, created_at from " + schema + ".incident_notes"));
         assertNull(jdbc.queryForObject("select author from " + schema + ".incident_notes", String.class));
