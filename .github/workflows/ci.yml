@@ -60,3 +60,10 @@ jobs:
           path: target/surefire-reports/
       - name: Verify container startup, security and database health recovery
         run: python3 scripts/container_smoke.py
+      - name: Upload synthetic query plans
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-query-plans
+          path: target/report-plan-probe.json
+          if-no-files-found: ignore

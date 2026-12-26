@@ -314,3 +314,10 @@ media segue elegibilidade da resolucao. Testes cobrem desempate, grupos por caix
 fronteiras, totais, paginas vazias, limites e autenticacao HTTP real.
 Proxima prioridade: avaliar indices com EXPLAIN e dados representativos antes de
 ampliar consultas; continuam limites de datas locais e ausencia de regras SLA.
+
+Em 2026-12-26, main 5e44bd8 e CI 51786025939 aprovados (141 testes e smoke).
+Checkout Linux limpo reutilizado apos fetch/ff-only; Windows preservado.
+Primeira entrega: experimento EXPLAIN com 100 mil linhas sinteticas/mil servicos,
+tabela temporaria isolada e comparacao de indice candidato (lower(servico),created_at).
+Planos JSON publicados como artefato; resultados antes/depois devem ser identicos.
+Nao adicionar indice real sem conferir medicao; sem alegacao de benchmark de producao.
