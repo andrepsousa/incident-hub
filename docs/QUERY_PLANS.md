@@ -46,3 +46,15 @@ de iniciar a nova versão. Considere tamanho, custo de escrita e plano real do
 ambiente antes de adotar implantação online com migração própria concorrente.
 Próximo passo: medir cenários menos seletivos e custo de inserção antes de criar
 novos índices; SLA ainda requer definição de calendário e fuso horário.
+
+## Matriz de seletividade (2026-12-27)
+
+O experimento agora distribui os mesmos 100 mil registros entre 500 serviços de
+100 linhas e um serviço frequente de 50 mil linhas, com quatro severidades e seis
+status. Compara cinco consultas antes/depois do índice: serviço raro com janela,
+serviço raro sem janela, serviço frequente, somente janela e sem filtros.
+Confere os agregados inteiros, não apenas totais; verifica também os totais de
+100 mil linhas e 50 mil para o serviço frequente. Planos amplos ficam livres para
+usar leitura sequencial: nenhuma asserção força índice ou tempo para esses casos.
+Os números anteriores continuam sendo um resultado histórico da amostra uniforme,
+não devem ser comparados como se viessem da nova distribuição.

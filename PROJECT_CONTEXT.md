@@ -336,3 +336,11 @@ variadas; teste anterior fixa explicitamente sua fronteira V4-V5. Documentacao
 registra bloqueio de escritas da construcao comum e limites do experimento.
 Confirmar CI completo antes da publicacao; proximo passo: seletividade menor e
 custo de escrita antes de adicionar indices, sem inventar regra SLA/fuso.
+
+Em 2026-12-27, main cc47c73 e CI 51948721552 confirmados aprovados (142 testes
+Java, smoke e planos). Checkout Linux existente limpo reutilizado apos fetch/ff;
+Windows ausente preservado. Sem commits do dia antes de iniciar.
+Primeira entrega: matriz EXPLAIN com cinco cenarios e distribuicao enviesada
+(50 mil linhas no servico frequente, 500 servicos raros), status/severidades
+variados. Agregados devem ser iguais antes/depois; planos amplos nao sao forcados
+a usar indice. Proxima parte: custo de escrita/tamanho do indice em dados isolados.
