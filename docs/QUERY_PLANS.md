@@ -58,3 +58,35 @@ Confere os agregados inteiros, não apenas totais; verifica também os totais de
 usar leitura sequencial: nenhuma asserção força índice ou tempo para esses casos.
 Os números anteriores continuam sendo um resultado histórico da amostra uniforme,
 não devem ser comparados como se viessem da nova distribuição.
+
+## Escrita e espaço (2026-12-27)
+
+`scripts/index_write_probe.py` é chamado apenas pelo smoke e aceita somente o
+prefixo de projeto Compose descartável `incidenthub-smoke-*`. Nunca execute esses
+experimentos em dados reais. Dentro de uma única transação, cria um schema UUID
+com duas tabelas **logged** vazias com o formato, checks, PK e unicidade de código
+dos incidentes. A candidata recebe também o índice de serviço/criação da V6.
+Nenhum dado nem índice da tabela real é alterado. Ambas recebem exatamente os
+mesmos 10 mil incidentes sintéticos e uma atualização de status/data em 100 deles.
+
+EXPLAIN ANALYZE/BUFFERS/WAL captura cada INSERT e UPDATE executado; tamanhos são
+lidos com pg_table_size/pg_indexes_size. O teste confere contagens, igualdade exata
+das linhas por EXCEPT ALL nos dois sentidos, relações logged, WAL e espaço adicional
+dos índices. ROLLBACK remove o schema/tabelas; a mesma sessão verifica a remoção.
+Erro SQL encerra a conexão com rollback; o volume Compose inteiro também é
+removido no finally do smoke. O artefato JSON inclui planos, tamanhos e cleanup.
+
+Não há limite relativo de tempo/WAL nem conclusão de capacidade. A ordem fixa
+baseline/candidata, cache, HOT, FPI, page splits, constraints e durabilidade do host
+afetará os resultados. WAL inclui manutenção de tabela e de todos os índices,
+não representa exclusivamente o índice V6. O ensaio mede inserção em tabelas
+vazias e uma atualização curta, sem concorrência, latência HTTP, fsync por commit,
+retenção, VACUUM ou base madura. Rollback descarta os dados, mas WAL já gerado
+continua consumindo recursos do ambiente descartável. Números não são previsões
+de produção nem justificativa automática para criar/remover índices.
+
+A matriz foi aprovada no CI [52108495001](https://github.com/andrepsousa/incident-hub/actions/runs/52108495001).
+Na amostra enviesada, a candidata usou Index Scan no serviço/janela (11 blocos)
+e Bitmap no serviço raro sem janela (104). Serviço frequente, somente janela e
+sem filtros continuaram usando Seq Scan (3283 blocos), com agregados preservados.
+Isso delimita o alcance da V6 e não indica necessidade de outro índice.

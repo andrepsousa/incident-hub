@@ -67,5 +67,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: report-query-plans
-          path: target/report-plan-probe.json
+          path: |
+            target/report-plan-probe.json
+            target/index-write-probe.json
           if-no-files-found: ignore

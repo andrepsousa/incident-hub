@@ -344,3 +344,17 @@ Primeira entrega: matriz EXPLAIN com cinco cenarios e distribuicao enviesada
 (50 mil linhas no servico frequente, 500 servicos raros), status/severidades
 variados. Agregados devem ser iguais antes/depois; planos amplos nao sao forcados
 a usar indice. Proxima parte: custo de escrita/tamanho do indice em dados isolados.
+
+Segunda entrega de 2026-12-27: experimento de escrita logged em schema UUID dentro
+de transacao com rollback, executado somente no Compose descartavel do smoke.
+Compara 10 mil INSERTs e UPDATE de 100 linhas, com PK/unique/checks iguais, com e
+sem indice V6. Captura EXPLAIN WAL/BUFFERS/tempo e tamanho de tabela/indices;
+confere dados exatos iguais, cardinalidade e remocao do schema. Nenhum novo indice
+real nem migration. Testes Python verificam rejeicao de resultados invalidos;
+persistencia continua dependendo do PostgreSQL real no CI. Limitacoes de cache,
+ordem, WAL agregado, durabilidade e carga sintetica documentadas. Proximo passo:
+retomar indicadores uteis de backlog/idade, sem adotar SLA ou fuso implicitamente.
+
+Matriz da primeira entrega aprovada no CI 52108495001: 142 testes Java, 5 Python,
+smoke completo e cinco agregados preservados. Indice usado nos filtros raros;
+servico frequente, janela isolada e consulta geral mantiveram Seq Scan.
