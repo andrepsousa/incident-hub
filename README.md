@@ -273,3 +273,12 @@ summary (`total`, `byStatus`, `bySeverity`), com zeros em todos os grupos ausent
 inclusive RESOLVED/CLOSED. Aceita os mesmos filtros de serviço e criação.
 A classificação usa o status atual, independentemente de `resolvedAt`; não é
 reconstrução histórica nem métrica SLA. VIEWER/OPERATOR podem consultar.
+
+`GET /api/reports/backlog-age?asOf=2026-12-28T12:00:00` retorna `asOf`,
+`eligibleCount`, `averageSeconds`, `minimumSeconds` e `maximumSeconds` para o backlog
+atual criado até a referência (inclusive). `asOf` é obrigatório, local sem offset,
+ano 0001–9999 e precisão de microssegundos; inválidos retornam 400. Aceita os mesmos
+filtros de serviço/criação. Idade zero é incluída; criações posteriores à referência
+são excluídas. Sem amostras, contagem zero e idades null. As idades são segundos
+locais, sujeitos a mudanças de relógio. `asOf` não reconstrói o estado passado:
+a seleção usa o status atual. Não há cálculo de SLA nem conversão de fuso.

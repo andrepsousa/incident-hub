@@ -941,6 +941,83 @@
           }
         }
       }
+    },
+    "/api/reports/backlog-age": {
+      "get": {
+        "operationId": "getIncidentBacklogAge",
+        "summary": "Consultar idade do backlog com referencia explicita",
+        "tags": [
+          "Reports"
+        ],
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ],
+        "parameters": [
+          {
+            "name": "asOf",
+            "in": "query",
+            "required": true,
+            "description": "Referencia local explicita, sem offset, ano 0001-9999, precisao de microssegundos. Nao reconstroi o passado.",
+            "schema": {
+              "type": "string",
+              "example": "2026-12-28T12:00:00.500000"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AffectedService"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedFrom"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedBefore"
+          }
+        ],
+        "description": "Uma consulta agregada sobre estados atuais OPEN/INVESTIGATING/IDENTIFIED/MONITORING e createdAt <= asOf. Idade em segundos locais entre criacao e asOf, nunca negativa; fronteira de idade zero incluida. Mesmos filtros de servico/criacao. eligibleCount pode ser menor que o backlog por excluir criacoes futuras em relacao a asOf. Sem amostras: zero e duracoes null. Referencia explicita nao e snapshot historico, horario UTC nem SLA. Mudancas de relogio podem afetar duracao. asOf ausente/invalido, fora de 0001-9999 ou com precisao maior que microssegundo retorna 400.",
+        "responses": {
+          "400": {
+            "description": "Filtro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes/inválidas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil não permitido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Idade das amostras elegiveis do backlog atual.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentBacklogAgeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1422,6 +1499,44 @@
           "totalPages": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "IncidentBacklogAgeResponse": {
+        "type": "object",
+        "required": [
+          "asOf",
+          "eligibleCount",
+          "averageSeconds",
+          "minimumSeconds",
+          "maximumSeconds"
+        ],
+        "properties": {
+          "asOf": {
+            "$ref": "#/components/schemas/LocalTimestamp"
+          },
+          "eligibleCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "averageSeconds": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Segundos com fração; null quando não há amostras elegíveis."
+          },
+          "minimumSeconds": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Segundos com fração; null quando não há amostras elegíveis."
+          },
+          "maximumSeconds": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Segundos com fração; null quando não há amostras elegíveis."
           }
         }
       }

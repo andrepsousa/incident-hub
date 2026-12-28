@@ -2,6 +2,7 @@ package com.andrepereira.incidenthub.service;
 
 import com.andrepereira.incidenthub.domain.*;
 import com.andrepereira.incidenthub.dto.IncidentSummaryResponse;
+import com.andrepereira.incidenthub.dto.IncidentBacklogAgeResponse;
 import com.andrepereira.incidenthub.dto.IncidentResolutionResponse;
 import com.andrepereira.incidenthub.exception.InvalidIncidentQueryException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -34,6 +35,28 @@ public class IncidentReportService {
     @Transactional(readOnly = true)
     public IncidentSummaryResponse backlog(String affectedService, String createdFrom, String createdBefore) {
         return counts(BACKLOG, filter(affectedService, createdFrom, createdBefore));
+    }
+
+    @Transactional(readOnly = true)
+    public IncidentBacklogAgeResponse backlogAge(String asOf, String affectedService,
+                                                 String createdFrom, String createdBefore) {
+        var reference = parseDate(asOf);
+        if (reference == null || reference.getYear() < 1 || reference.getYear() > 9999
+                || reference.getNano() % 1000 != 0) {
+            throw new InvalidIncidentQueryException("asOf is required with year 0001-9999 and microsecond precision");
+        }
+        var filter = filter(affectedService, createdFrom, createdBefore);
+        var args = new ArrayList<Object>();
+        args.add(reference);
+        args.add(reference);
+        args.addAll(java.util.Arrays.asList(filter.args()));
+        return jdbc.queryForObject("select count(*) as amount, avg(age_seconds) as average_seconds, "
+                        + "min(age_seconds) as minimum_seconds, max(age_seconds) as maximum_seconds from ("
+                        + "select extract(epoch from (?::timestamp-created_at)) as age_seconds from incidents "
+                        + "where " + BACKLOG + " and created_at <= ? " + filter.sql() + ") eligible",
+                (rs, index) -> new IncidentBacklogAgeResponse(reference, rs.getLong("amount"),
+                        rs.getBigDecimal("average_seconds"), rs.getBigDecimal("minimum_seconds"),
+                        rs.getBigDecimal("maximum_seconds")), args.toArray());
     }
 
     private IncidentSummaryResponse counts(String predicate, Filter filter) {

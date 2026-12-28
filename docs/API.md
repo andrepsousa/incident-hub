@@ -148,3 +148,16 @@ ficam excluídos e aparecem com zero no mapa. `resolvedAt` não define a seleç�
 Os filtros opcionais `createdFrom` inclusivo e `createdBefore` exclusivo selecionam
 a criação, com a mesma validação dos demais indicadores. A consulta é agregada e
 não altera incidentes. Use as credenciais VIEWER/OPERATOR dos exemplos autenticados.
+
+## Idade do backlog atual
+
+`GET /api/reports/backlog-age?asOf=2026-12-28T12:00:00&affectedService=QueueHandler`
+usa a referência local explícita para calcular segundos desde `createdAt`.
+Retorna `asOf`, `eligibleCount`, `averageSeconds`, `minimumSeconds`, `maximumSeconds`.
+Só considera o backlog **atual** com criação <= referência; não reproduz a situação
+histórica nessa data. Pode retornar menos amostras que `/backlog`, pois exclui
+criações futuras relativas à referência. Idade zero conta; sem amostras, idades null.
+`asOf` ausente, inválido, com offset, ano fora de 0001–9999 ou precisão além de
+microssegundos retorna 400 JSON. Os filtros de serviço/criação são os mesmos.
+VIEWER/OPERATOR podem ler; uma consulta SQL agregada, sem efeitos no incidente.
+Não representa necessariamente segundos UTC em mudanças de relógio, nem aplica SLA.

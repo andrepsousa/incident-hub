@@ -368,3 +368,17 @@ e mesmos filtros de servico/criacao. RESOLVED/CLOSED sempre excluidos pelo estad
 nao por resolvedAt. Consulta unica e somente leitura; OpenAPI/guia e testes reais
 cobrem estados, filtros/fronteiras, zeros, preservacao e acesso das duas contas.
 Proxima parte: idade do backlog com referencia local explicita, sem pressupor SLA.
+
+Segunda entrega de 2026-12-28: GET /api/reports/backlog-age calcula media/min/max
+em segundos locais, com asOf explicito obrigatorio (0001-9999, microssegundos,
+sem offset). Seleciona estados atuais do backlog criados ate a referencia, inclui
+idade zero e exclui futuras; eligibleCount pode diferir do backlog total. Amostra
+vazia retorna zero/null. Mesmos filtros; consulta unica sem alterar linhas.
+Testes reais cobrem todos os estados, fracao, limite de microssegundo, referencia,
+janela, zeros, preservacao, autenticacao e erros JSON. OpenAPI e guias acompanham.
+Nao e snapshot historico, conversao de fuso ou SLA. Proximo passo: lista limitada
+dos incidentes mais antigos para transformar o indicador em fila de triagem.
+
+Contagem do backlog aprovada no CI 52296545883: 145 testes Java, 11 Python,
+empacotamento e smoke completos com PostgreSQL 18.7 isolado. Idade segue com
+validacao propria antes de publicar as duas entregas na main.
