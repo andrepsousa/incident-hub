@@ -266,3 +266,10 @@ repeatable-read; páginas consultadas em momentos distintos não formam snapshot
 Os [planos de consulta medidos](docs/QUERY_PLANS.md) descrevem o índice V6 para
 filtros de serviço/período, os limites da amostra sintética e a janela necessária
 para construção do índice em bases existentes.
+
+`GET /api/reports/backlog` conta somente os estados atuais OPEN, INVESTIGATING,
+IDENTIFIED e MONITORING, por status e severidade. Retorna o mesmo formato de
+summary (`total`, `byStatus`, `bySeverity`), com zeros em todos os grupos ausentes,
+inclusive RESOLVED/CLOSED. Aceita os mesmos filtros de serviço e criação.
+A classificação usa o status atual, independentemente de `resolvedAt`; não é
+reconstrução histórica nem métrica SLA. VIEWER/OPERATOR podem consultar.

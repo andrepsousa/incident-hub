@@ -874,6 +874,73 @@
           }
         }
       }
+    },
+    "/api/reports/backlog": {
+      "get": {
+        "operationId": "getIncidentBacklog",
+        "summary": "Contar incidentes ainda nao resolvidos",
+        "tags": [
+          "Reports"
+        ],
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AffectedService"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedFrom"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedBefore"
+          }
+        ],
+        "description": "Estado atual OPEN/INVESTIGATING/IDENTIFIED/MONITORING. Exclui RESOLVED/CLOSED independentemente de resolvedAt. Retorna total, todos os status e severidades com zeros; RESOLVED/CLOSED sempre zero. Mesmos filtros de servico e janela de criacao do summary. Nao e snapshot historico nem indicador SLA.",
+        "responses": {
+          "200": {
+            "description": "Contagens atuais.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentSummaryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes/inválidas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil não permitido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

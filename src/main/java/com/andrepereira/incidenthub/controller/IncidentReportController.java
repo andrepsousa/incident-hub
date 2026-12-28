@@ -16,6 +16,11 @@ public class IncidentReportController {
             @RequestParam(required = false) String createdFrom, @RequestParam(required = false) String createdBefore) {
         return service.summary(affectedService, createdFrom, createdBefore);
     }
+    @GetMapping("/backlog")
+    public IncidentSummaryResponse backlog(@RequestParam(required = false) String affectedService,
+            @RequestParam(required = false) String createdFrom, @RequestParam(required = false) String createdBefore) {
+        return service.backlog(affectedService, createdFrom, createdBefore);
+    }
     @GetMapping("/resolution")
     public IncidentResolutionResponse resolution(@RequestParam(required = false) String affectedService,
             @RequestParam(required = false) String createdFrom, @RequestParam(required = false) String createdBefore) {

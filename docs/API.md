@@ -139,3 +139,12 @@ CSRF obtidos pelo endpoint. As contas VIEWER podem consultar; somente OPERATOR e
 Novas notas registram a conta autenticada; notas legadas mantêm `author: null`.
 A autoria é um snapshot do nome da conta, sem inferir pessoas ou reescrever o passado.
 Gestão de contas individuais permanece uma evolução futura.
+
+## Backlog atual
+
+`GET /api/reports/backlog?affectedService=QueueHandler` retorna `total`, `byStatus`
+e `bySeverity` para OPEN/INVESTIGATING/IDENTIFIED/MONITORING. RESOLVED e CLOSED
+ficam excluídos e aparecem com zero no mapa. `resolvedAt` não define a seleção.
+Os filtros opcionais `createdFrom` inclusivo e `createdBefore` exclusivo selecionam
+a criação, com a mesma validação dos demais indicadores. A consulta é agregada e
+não altera incidentes. Use as credenciais VIEWER/OPERATOR dos exemplos autenticados.

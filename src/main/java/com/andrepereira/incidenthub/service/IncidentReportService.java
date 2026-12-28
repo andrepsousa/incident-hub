@@ -17,6 +17,7 @@ import java.time.format.DateTimeParseException;
 
 @Service
 public class IncidentReportService {
+    private static final String BACKLOG = "status in ('OPEN','INVESTIGATING','IDENTIFIED','MONITORING')";
     private final JdbcTemplate jdbc;
     public IncidentReportService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
@@ -27,13 +28,21 @@ public class IncidentReportService {
 
     @Transactional(readOnly = true)
     public IncidentSummaryResponse summary(String affectedService, String createdFrom, String createdBefore) {
-        var filter = filter(affectedService, createdFrom, createdBefore);
+        return counts("1=1", filter(affectedService, createdFrom, createdBefore));
+    }
+
+    @Transactional(readOnly = true)
+    public IncidentSummaryResponse backlog(String affectedService, String createdFrom, String createdBefore) {
+        return counts(BACKLOG, filter(affectedService, createdFrom, createdBefore));
+    }
+
+    private IncidentSummaryResponse counts(String predicate, Filter filter) {
         var statuses = new EnumMap<IncidentStatus, Long>(IncidentStatus.class);
         var severities = new EnumMap<IncidentSeverity, Long>(IncidentSeverity.class);
         for (var value : IncidentStatus.values()) statuses.put(value, 0L);
         for (var value : IncidentSeverity.values()) severities.put(value, 0L);
         var rows = jdbc.query("select status, severity, count(*) as amount from incidents "
-                        + "where 1=1 " + filter.sql() + " "
+                        + "where " + predicate + " " + filter.sql() + " "
                         + "group by status, severity", (rs, index) -> new Object[]{
                         IncidentStatus.valueOf(rs.getString("status")), IncidentSeverity.valueOf(rs.getString("severity")), rs.getLong("amount")},
                 filter.args());

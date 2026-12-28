@@ -358,3 +358,13 @@ retomar indicadores uteis de backlog/idade, sem adotar SLA ou fuso implicitament
 Matriz da primeira entrega aprovada no CI 52108495001: 142 testes Java, 5 Python,
 smoke completo e cinco agregados preservados. Indice usado nos filtros raros;
 servico frequente, janela isolada e consulta geral mantiveram Seq Scan.
+
+Em 2026-12-28, main d689c34 e CI 52109168151 confirmados aprovados: 142 testes
+Java, 11 Python e smoke completo. Checkout Linux limpo reutilizado apos fetch/ff;
+Windows indisponivel preservado; nenhum commit do dia antes de iniciar.
+Primeira entrega: GET /api/reports/backlog conta estados atuais ainda nao resolvidos
+(OPEN/INVESTIGATING/IDENTIFIED/MONITORING), com mapas completos de status/severidade
+e mesmos filtros de servico/criacao. RESOLVED/CLOSED sempre excluidos pelo estado,
+nao por resolvedAt. Consulta unica e somente leitura; OpenAPI/guia e testes reais
+cobrem estados, filtros/fronteiras, zeros, preservacao e acesso das duas contas.
+Proxima parte: idade do backlog com referencia local explicita, sem pressupor SLA.
