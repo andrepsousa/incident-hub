@@ -38,7 +38,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.HEAD, "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/openapi.json").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/openapi.json").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/reports/backlog-age", "/api/reports/backlog", "/api/reports/services", "/api/reports/resolution", "/api/reports/summary", "/api/me", "/api/csrf", "/api/incidents", "/api/incidents/*",
+                        .requestMatchers(HttpMethod.GET, "/api/reports/backlog-oldest", "/api/reports/backlog-age", "/api/reports/backlog", "/api/reports/services", "/api/reports/resolution", "/api/reports/summary", "/api/me", "/api/csrf", "/api/incidents", "/api/incidents/*",
                                 "/api/incidents/*/notes", "/api/incidents/*/status-history").hasAnyRole("VIEWER", "OPERATOR")
                         .requestMatchers(HttpMethod.HEAD, "/api/incidents", "/api/incidents/*",
                                 "/api/incidents/*/notes", "/api/incidents/*/status-history").hasAnyRole("VIEWER", "OPERATOR")

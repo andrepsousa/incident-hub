@@ -161,3 +161,15 @@ criações futuras relativas à referência. Idade zero conta; sem amostras, ida
 microssegundos retorna 400 JSON. Os filtros de serviço/criação são os mesmos.
 VIEWER/OPERATOR podem ler; uma consulta SQL agregada, sem efeitos no incidente.
 Não representa necessariamente segundos UTC em mudanças de relógio, nem aplica SLA.
+
+## Fila de triagem por idade
+
+`GET /api/reports/backlog-oldest?asOf=2026-12-29T12:00:00&limit=20` retorna
+`asOf`, `limit` e `content`, limitado a 1–100 incidentes (padrão 20). Ordem fixa:
+criação crescente e UUID crescente no desempate. Só inclui estados atuais do
+backlog com criação <= referência, inclusive idade zero; `resolvedAt` não define
+inclusão. Referência e filtros opcionais de serviço/criação seguem backlog-age.
+Cada item contém `id`, `code`, `title`, `severity`, `status`, `affectedService`,
+`createdAt`, `ageSeconds`. Sem dados retorna `content: []`. Consulta única de
+leitura, sem efeitos no incidente; VIEWER/OPERATOR. Não oferece total/paginação
+nem garante snapshot entre chamadas. Limite/referência/filtros inválidos dão 400.

@@ -282,3 +282,11 @@ filtros de serviço/criação. Idade zero é incluída; criações posteriores �
 são excluídas. Sem amostras, contagem zero e idades null. As idades são segundos
 locais, sujeitos a mudanças de relógio. `asOf` não reconstrói o estado passado:
 a seleção usa o status atual. Não há cálculo de SLA nem conversão de fuso.
+
+`GET /api/reports/backlog-oldest?asOf=2026-12-29T12:00:00&limit=20` retorna uma fila
+limitada do backlog atual: `asOf`, `limit` e `content`. Padrão 20, máximo 100;
+ordena `createdAt ASC, id ASC` e calcula `ageSeconds` por incidente. Cada item traz
+ID, código, título, severidade, estado, serviço e criação. Aceita os mesmos filtros
+de serviço/criação e referência do backlog-age, excluindo criações futuras.
+VIEWER/OPERATOR podem ler. Sem total, paginação ou cursor; resultados entre chamadas
+podem mudar. Não reconstrói passado nem define SLA ou prioridade por severidade.

@@ -1018,6 +1018,95 @@
           }
         }
       }
+    },
+    "/api/reports/backlog-oldest": {
+      "get": {
+        "operationId": "getOldestIncidentBacklog",
+        "summary": "Listar incidentes mais antigos do backlog",
+        "tags": [
+          "Reports"
+        ],
+        "x-required-roles": [
+          "VIEWER",
+          "OPERATOR"
+        ],
+        "parameters": [
+          {
+            "name": "asOf",
+            "in": "query",
+            "required": true,
+            "description": "Referencia local explicita, sem offset, ano 0001-9999, precisao de microssegundos. Nao reconstroi o passado.",
+            "schema": {
+              "type": "string",
+              "example": "2026-12-28T12:00:00.500000"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/AffectedService"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedFrom"
+          },
+          {
+            "$ref": "#/components/parameters/CreatedBefore"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "description": "Maximo de incidentes retornados; sem paginacao ou contagem total."
+          }
+        ],
+        "description": "Consulta unica limitada a 100 linhas do backlog atual (OPEN/INVESTIGATING/IDENTIFIED/MONITORING), criacao <= asOf. Ordem createdAt ASC/id ASC. asOf local obrigatorio com precisao de microssegundos, sem offset. Mesmos filtros de servico/criacao. Idade zero incluida; futuras excluidas. Retorna asOf, limit e content; nao retorna total ou cursor. Nao reconstroi historico nem aplica SLA. Leituras em momentos diferentes nao compartilham snapshot.",
+        "responses": {
+          "400": {
+            "description": "Filtro inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais ausentes/inválidas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil não permitido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Lista limitada ordenada; content vazio quando nao ha amostras.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentBacklogOldestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1537,6 +1626,77 @@
             "nullable": true,
             "minimum": 0,
             "description": "Segundos com fração; null quando não há amostras elegíveis."
+          }
+        }
+      },
+      "IncidentBacklogItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "title",
+          "severity",
+          "status",
+          "affectedService",
+          "createdAt",
+          "ageSeconds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "INC-2026-00001",
+            "description": "Código sequencial global com ano de criação; sequência não reinicia por ano e pode ter lacunas."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "severity": {
+            "$ref": "#/components/schemas/IncidentSeverity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          },
+          "affectedService": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/LocalTimestamp"
+          },
+          "ageSeconds": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Segundos locais desde a criacao ate asOf; pode ter fracao."
+          }
+        }
+      },
+      "IncidentBacklogOldestResponse": {
+        "type": "object",
+        "required": [
+          "asOf",
+          "limit",
+          "content"
+        ],
+        "properties": {
+          "asOf": {
+            "$ref": "#/components/schemas/LocalTimestamp"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "content": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/IncidentBacklogItem"
+            }
           }
         }
       }

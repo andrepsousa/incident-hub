@@ -382,3 +382,13 @@ dos incidentes mais antigos para transformar o indicador em fila de triagem.
 Contagem do backlog aprovada no CI 52296545883: 145 testes Java, 11 Python,
 empacotamento e smoke completos com PostgreSQL 18.7 isolado. Idade segue com
 validacao propria antes de publicar as duas entregas na main.
+
+Em 2026-12-29, main 96bf3d6 e CI 52297479663 confirmados aprovados: 149 testes
+Java, 11 Python e smoke completo. Checkout Linux existente limpo apos fetch/ff;
+Windows ausente preservado; zero commits do dia antes da edicao.
+Primeira entrega: GET /api/reports/backlog-oldest lista ate 100 incidentes atuais
+ainda nao resolvidos, ordem createdAt/id ASC, idade por referencia asOf explicita.
+Reutiliza validacao de referencia/filtros; uma consulta limitada, sem total/cursor.
+Testes reais verificam todos os estados, fronteiras, desempate, limite efetivo,
+preservacao e acesso das duas contas. OpenAPI/guia acompanham a entrega.
+Proxima parte: filtros de severidade e idade minima para focar a triagem.

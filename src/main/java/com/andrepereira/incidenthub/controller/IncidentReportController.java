@@ -2,6 +2,7 @@ package com.andrepereira.incidenthub.controller;
 
 import com.andrepereira.incidenthub.dto.IncidentSummaryResponse;
 import com.andrepereira.incidenthub.dto.IncidentBacklogAgeResponse;
+import com.andrepereira.incidenthub.dto.IncidentBacklogOldestResponse;
 import com.andrepereira.incidenthub.dto.IncidentServiceReportPage;
 import com.andrepereira.incidenthub.dto.IncidentResolutionResponse;
 import com.andrepereira.incidenthub.service.IncidentReportService;
@@ -27,6 +28,13 @@ public class IncidentReportController {
             @RequestParam(required = false) String affectedService,
             @RequestParam(required = false) String createdFrom, @RequestParam(required = false) String createdBefore) {
         return service.backlogAge(asOf, affectedService, createdFrom, createdBefore);
+    }
+    @GetMapping("/backlog-oldest")
+    public IncidentBacklogOldestResponse oldestBacklog(@RequestParam(required = false) String asOf,
+            @RequestParam(required = false) String affectedService,
+            @RequestParam(required = false) String createdFrom, @RequestParam(required = false) String createdBefore,
+            @RequestParam(defaultValue = "20") int limit) {
+        return service.oldestBacklog(asOf, affectedService, createdFrom, createdBefore, limit);
     }
     @GetMapping("/resolution")
     public IncidentResolutionResponse resolution(@RequestParam(required = false) String affectedService,

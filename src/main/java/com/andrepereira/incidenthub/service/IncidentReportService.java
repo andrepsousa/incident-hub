@@ -3,6 +3,8 @@ package com.andrepereira.incidenthub.service;
 import com.andrepereira.incidenthub.domain.*;
 import com.andrepereira.incidenthub.dto.IncidentSummaryResponse;
 import com.andrepereira.incidenthub.dto.IncidentBacklogAgeResponse;
+import com.andrepereira.incidenthub.dto.IncidentBacklogItem;
+import com.andrepereira.incidenthub.dto.IncidentBacklogOldestResponse;
 import com.andrepereira.incidenthub.dto.IncidentResolutionResponse;
 import com.andrepereira.incidenthub.exception.InvalidIncidentQueryException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -40,11 +42,7 @@ public class IncidentReportService {
     @Transactional(readOnly = true)
     public IncidentBacklogAgeResponse backlogAge(String asOf, String affectedService,
                                                  String createdFrom, String createdBefore) {
-        var reference = parseDate(asOf);
-        if (reference == null || reference.getYear() < 1 || reference.getYear() > 9999
-                || reference.getNano() % 1000 != 0) {
-            throw new InvalidIncidentQueryException("asOf is required with year 0001-9999 and microsecond precision");
-        }
+        var reference = reference(asOf);
         var filter = filter(affectedService, createdFrom, createdBefore);
         var args = new ArrayList<Object>();
         args.add(reference);
@@ -57,6 +55,39 @@ public class IncidentReportService {
                 (rs, index) -> new IncidentBacklogAgeResponse(reference, rs.getLong("amount"),
                         rs.getBigDecimal("average_seconds"), rs.getBigDecimal("minimum_seconds"),
                         rs.getBigDecimal("maximum_seconds")), args.toArray());
+    }
+
+    @Transactional(readOnly = true)
+    public IncidentBacklogOldestResponse oldestBacklog(String asOf, String affectedService,
+                                                       String createdFrom, String createdBefore, int limit) {
+        var reference = reference(asOf);
+        if (limit < 1 || limit > 100) {
+            throw new InvalidIncidentQueryException("Invalid backlog limit (1-100)");
+        }
+        var filter = filter(affectedService, createdFrom, createdBefore);
+        var args = new ArrayList<Object>();
+        args.add(reference);
+        args.add(reference);
+        args.addAll(java.util.Arrays.asList(filter.args()));
+        args.add(limit);
+        var content = jdbc.query("select id,code,title,severity,status,affected_service,created_at, "
+                        + "extract(epoch from (?::timestamp-created_at)) as age_seconds from incidents "
+                        + "where " + BACKLOG + " and created_at <= ? " + filter.sql()
+                        + " order by created_at asc, id asc limit ?",
+                (rs, index) -> new IncidentBacklogItem(rs.getObject("id", java.util.UUID.class),
+                        rs.getString("code"), rs.getString("title"), IncidentSeverity.valueOf(rs.getString("severity")),
+                        IncidentStatus.valueOf(rs.getString("status")), rs.getString("affected_service"),
+                        rs.getObject("created_at", LocalDateTime.class), rs.getBigDecimal("age_seconds")), args.toArray());
+        return new IncidentBacklogOldestResponse(reference, limit, content);
+    }
+
+    private LocalDateTime reference(String value) {
+        var reference = parseDate(value);
+        if (reference == null || reference.getYear() < 1 || reference.getYear() > 9999
+                || reference.getNano() % 1000 != 0) {
+            throw new InvalidIncidentQueryException("asOf is required with year 0001-9999 and microsecond precision");
+        }
+        return reference;
     }
 
     private IncidentSummaryResponse counts(String predicate, Filter filter) {
