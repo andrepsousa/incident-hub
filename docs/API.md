@@ -173,3 +173,11 @@ Cada item contém `id`, `code`, `title`, `severity`, `status`, `affectedService`
 `createdAt`, `ageSeconds`. Sem dados retorna `content: []`. Consulta única de
 leitura, sem efeitos no incidente; VIEWER/OPERATOR. Não oferece total/paginação
 nem garante snapshot entre chamadas. Limite/referência/filtros inválidos dão 400.
+
+Para focar a fila, acrescente `severity=P1_CRITICAL&minAgeSeconds=3600`.
+Severidade é igualdade exata de enum e idade mínima é inteira, não negativa e
+inclusiva; frações persistidas são comparadas sem arredondamento. Sem limiar,
+zero preserva os recém-criados. Os filtros são AND e antecedem o limite, mantendo
+a mesma ordem. Valores inválidos retornam 400 JSON. Um limiar int64 muito alto
+retorna vazio sem tentar subtrair o intervalo da referência (evita overflow de
+TIMESTAMP). O limiar não é uma meta SLA e não altera o status do incidente.

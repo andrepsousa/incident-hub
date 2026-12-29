@@ -60,7 +60,24 @@ public class IncidentReportService {
     @Transactional(readOnly = true)
     public IncidentBacklogOldestResponse oldestBacklog(String asOf, String affectedService,
                                                        String createdFrom, String createdBefore, int limit) {
+        return oldestBacklog(asOf, affectedService, createdFrom, createdBefore, limit, null, 0);
+    }
+
+    @Transactional(readOnly = true)
+    public IncidentBacklogOldestResponse oldestBacklog(String asOf, String affectedService,
+                                                       String createdFrom, String createdBefore, int limit,
+                                                       String severity, long minAgeSeconds) {
         var reference = reference(asOf);
+        if (minAgeSeconds < 0) {
+            throw new InvalidIncidentQueryException("minAgeSeconds must be nonnegative");
+        }
+        IncidentSeverity severityFilter = null;
+        if (severity != null) {
+            try { severityFilter = IncidentSeverity.valueOf(severity); }
+            catch (IllegalArgumentException invalid) {
+                throw new InvalidIncidentQueryException("Invalid incident severity");
+            }
+        }
         if (limit < 1 || limit > 100) {
             throw new InvalidIncidentQueryException("Invalid backlog limit (1-100)");
         }
@@ -69,10 +86,18 @@ public class IncidentReportService {
         args.add(reference);
         args.add(reference);
         args.addAll(java.util.Arrays.asList(filter.args()));
+        String severitySql = "";
+        if (severityFilter != null) {
+            severitySql = " and severity=? ";
+            args.add(severityFilter.name());
+        }
+        args.add(reference);
+        args.add(minAgeSeconds);
         args.add(limit);
         var content = jdbc.query("select id,code,title,severity,status,affected_service,created_at, "
                         + "extract(epoch from (?::timestamp-created_at)) as age_seconds from incidents "
-                        + "where " + BACKLOG + " and created_at <= ? " + filter.sql()
+                        + "where " + BACKLOG + " and created_at <= ? " + filter.sql() + severitySql
+                        + " and extract(epoch from (?::timestamp-created_at)) >= ? "
                         + " order by created_at asc, id asc limit ?",
                 (rs, index) -> new IncidentBacklogItem(rs.getObject("id", java.util.UUID.class),
                         rs.getString("code"), rs.getString("title"), IncidentSeverity.valueOf(rs.getString("severity")),

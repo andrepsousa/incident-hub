@@ -392,3 +392,15 @@ Reutiliza validacao de referencia/filtros; uma consulta limitada, sem total/curs
 Testes reais verificam todos os estados, fronteiras, desempate, limite efetivo,
 preservacao e acesso das duas contas. OpenAPI/guia acompanham a entrega.
 Proxima parte: filtros de severidade e idade minima para focar a triagem.
+
+Segunda entrega de 2026-12-29: fila aceita severity (enum exato) e minAgeSeconds
+inteiro nao negativo, padrao zero. Filtros AND aplicados no SQL antes do limite;
+limiar inclusivo usa segundos numericos exatos sem subtrair intervalo enorme de
+asOf. Testes reais cobrem fronteiras de microssegundo, ordenacao/limite apos filtro,
+combinacao com servico/janela, zeros, Long.MAX_VALUE, erros HTTP e preservacao.
+Sem prioridade automatica por severidade ou SLA. Proximo passo: avaliar o plano
+real desta nova consulta antes de considerar outro indice ou paginacao por cursor.
+
+Fila inicial aprovada no CI 52521928991: 153 testes Java, 11 Python, Maven verify
+completo e smoke real PostgreSQL/Docker. Filtros seguem com CI proprio antes de
+publicar as duas entregas na main.

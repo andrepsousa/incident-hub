@@ -290,3 +290,10 @@ ID, código, título, severidade, estado, serviço e criação. Aceita os mesmos
 de serviço/criação e referência do backlog-age, excluindo criações futuras.
 VIEWER/OPERATOR podem ler. Sem total, paginação ou cursor; resultados entre chamadas
 podem mudar. Não reconstrói passado nem define SLA ou prioridade por severidade.
+
+A fila `/api/reports/backlog-oldest` também aceita `severity=P1_CRITICAL` e
+`minAgeSeconds=3600` (inteiro não negativo, padrão zero). Os dois filtros se
+combinam com serviço/criação antes do limite. Idade mínima é inclusiva e compara
+segundos exatos, sem arredondar frações. Severidade é enum exato; vazio/desconhecido,
+idade negativa, fracionária ou fora de int64 retornam 400. A ordem continua por
+criação, sem reclassificar severidades. O limiar ajuda a triagem; não define SLA.

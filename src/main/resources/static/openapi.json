@@ -1061,9 +1061,30 @@
               "default": 20
             },
             "description": "Maximo de incidentes retornados; sem paginacao ou contagem total."
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/IncidentSeverity"
+            },
+            "description": "Igualdade exata do enum; valor vazio/desconhecido retorna 400."
+          },
+          {
+            "name": "minAgeSeconds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Idade minima inclusiva em segundos inteiros nao negativos, relativa a asOf. Aplica antes da ordenacao/limite; sem converter a referencia ou definir SLA."
           }
         ],
-        "description": "Consulta unica limitada a 100 linhas do backlog atual (OPEN/INVESTIGATING/IDENTIFIED/MONITORING), criacao <= asOf. Ordem createdAt ASC/id ASC. asOf local obrigatorio com precisao de microssegundos, sem offset. Mesmos filtros de servico/criacao. Idade zero incluida; futuras excluidas. Retorna asOf, limit e content; nao retorna total ou cursor. Nao reconstroi historico nem aplica SLA. Leituras em momentos diferentes nao compartilham snapshot.",
+        "description": "Consulta unica limitada a 100 linhas do backlog atual (OPEN/INVESTIGATING/IDENTIFIED/MONITORING), criacao <= asOf. Ordem createdAt ASC/id ASC. asOf local obrigatorio com precisao de microssegundos, sem offset. Mesmos filtros de servico/criacao. Idade zero incluida; futuras excluidas. Retorna asOf, limit e content; nao retorna total ou cursor. Nao reconstroi historico nem aplica SLA. Leituras em momentos diferentes nao compartilham snapshot. severity e minAgeSeconds sao combinaveis (AND), aplicados no SQL antes do limite. Idade fracionaria nao e arredondada ao comparar; Long.MAX_VALUE retorna fila vazia sem subtrair esse intervalo da referencia. Ordem continua por idade/criacao, nao por severidade.",
         "responses": {
           "400": {
             "description": "Filtro inválido.",
