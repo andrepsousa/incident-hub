@@ -404,3 +404,13 @@ real desta nova consulta antes de considerar outro indice ou paginacao por curso
 Fila inicial aprovada no CI 52521928991: 153 testes Java, 11 Python, Maven verify
 completo e smoke real PostgreSQL/Docker. Filtros seguem com CI proprio antes de
 publicar as duas entregas na main.
+
+Em 2026-12-30, main 506b0ac e CI 52523041487 confirmados aprovados (156 testes
+Java, 11 Python e smoke completo). Checkout Linux limpo reutilizado apos fetch/ff;
+Windows ausente preservado; nenhum commit do dia antes de editar.
+Primeira entrega: EXPLAIN da fila em cinco cenarios, comparando idade numerica com
+corte equivalente em created_at. Usa PK/unique/V6 temporarios e 100 mil linhas,
+confere toda a fila ordenada/limitada e publica SQL/planos JSON. Int64 maximo usa
+fallback numerico; nenhum novo indice real. Testes Python conferem rejeicao de
+matriz incompleta, ordem diferente e cobertura vazia. Aplicar corte na API somente
+apos conferir os resultados e preservar extremos/fronteiras de microssegundo.

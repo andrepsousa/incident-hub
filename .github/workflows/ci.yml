@@ -70,4 +70,5 @@ jobs:
           path: |
             target/report-plan-probe.json
             target/index-write-probe.json
+            target/triage-plan-probe.json
           if-no-files-found: ignore

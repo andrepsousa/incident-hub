@@ -90,3 +90,19 @@ Na amostra enviesada, a candidata usou Index Scan no serviço/janela (11 blocos)
 e Bitmap no serviço raro sem janela (104). Serviço frequente, somente janela e
 sem filtros continuaram usando Seq Scan (3283 blocos), com agregados preservados.
 Isso delimita o alcance da V6 e não indica necessidade de outro índice.
+
+## Predicado de idade na fila (2026-12-30)
+
+O CI acrescenta `triage_plan_probe.py`: mesma forma de SELECT/campos/ordem/limite
+da fila atual, na tabela temporária de 100 mil incidentes com distribuição
+enviesada. PK, unicidade de código e índice V6 são recriados apenas nessa tabela.
+Compara o predicado numérico de idade com um corte equivalente em `created_at`:
+serviço raro sem limiar, raro com janela/severidade/200 dias, frequente com
+severidade/200 dias, sem serviço/200 dias e int64 máximo (fallback numérico).
+Confere a lista completa ordenada e limitada, inclusive idades, em cada par.
+O JSON salva consultas e planos; não força scan, custo ou tempo específico.
+
+A referência é local e fixa, sem conversão de fuso. O corte só é candidato quando
+representável; casos extremos preservam o predicado numérico. O ensaio é sintético
+e sem concorrência/escrita. Não adiciona índice real nem demonstra capacidade de
+produção. Examine os planos antes de alterar a consulta da aplicação.

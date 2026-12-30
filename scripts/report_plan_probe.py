@@ -24,7 +24,7 @@ def sample(stage):
                      for name, query in QUERIES.items())
 
 
-SQL = """
+FIXTURE_SQL = """
 CREATE TEMP TABLE report_probe (LIKE incidents INCLUDING DEFAULTS INCLUDING CONSTRAINTS);
 INSERT INTO report_probe (id,code,title,description,severity,status,affected_service,created_at,updated_at)
 SELECT ('00000000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,
@@ -39,7 +39,9 @@ ANALYZE report_probe;
 CREATE FUNCTION pg_temp.capture_plan(query text) RETURNS json LANGUAGE plpgsql AS $$
 DECLARE result json;
 BEGIN EXECUTE 'EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ' || query INTO result; RETURN result; END $$;
-""" + sample('baseline') + """
+"""
+
+SQL = FIXTURE_SQL + sample('baseline') + """
 CREATE INDEX probe_service_created ON report_probe (lower(affected_service),created_at);
 ANALYZE report_probe;
 """ + sample('candidate')
