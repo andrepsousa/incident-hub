@@ -82,28 +82,42 @@ public class IncidentReportService {
             throw new InvalidIncidentQueryException("Invalid backlog limit (1-100)");
         }
         var filter = filter(affectedService, createdFrom, createdBefore);
+        var cutoff = ageCutoff(reference, minAgeSeconds);
         var args = new ArrayList<Object>();
         args.add(reference);
-        args.add(reference);
+        args.add(cutoff != null ? cutoff : reference);
         args.addAll(java.util.Arrays.asList(filter.args()));
         String severitySql = "";
         if (severityFilter != null) {
             severitySql = " and severity=? ";
             args.add(severityFilter.name());
         }
-        args.add(reference);
-        args.add(minAgeSeconds);
+        String ageSql = "";
+        if (cutoff == null) {
+            // Preserve numeric semantics when the cutoff cannot be represented safely.
+            ageSql = " and extract(epoch from (?::timestamp-created_at)) >= ? ";
+            args.add(reference);
+            args.add(minAgeSeconds);
+        }
         args.add(limit);
         var content = jdbc.query("select id,code,title,severity,status,affected_service,created_at, "
                         + "extract(epoch from (?::timestamp-created_at)) as age_seconds from incidents "
                         + "where " + BACKLOG + " and created_at <= ? " + filter.sql() + severitySql
-                        + " and extract(epoch from (?::timestamp-created_at)) >= ? "
-                        + " order by created_at asc, id asc limit ?",
+                        + ageSql + " order by created_at asc, id asc limit ?",
                 (rs, index) -> new IncidentBacklogItem(rs.getObject("id", java.util.UUID.class),
                         rs.getString("code"), rs.getString("title"), IncidentSeverity.valueOf(rs.getString("severity")),
                         IncidentStatus.valueOf(rs.getString("status")), rs.getString("affected_service"),
                         rs.getObject("created_at", LocalDateTime.class), rs.getBigDecimal("age_seconds")), args.toArray());
         return new IncidentBacklogOldestResponse(reference, limit, content);
+    }
+
+    private LocalDateTime ageCutoff(LocalDateTime reference, long seconds) {
+        try {
+            var cutoff = reference.minusSeconds(seconds);
+            return cutoff.getYear() >= 1 ? cutoff : null;
+        } catch (java.time.DateTimeException | ArithmeticException outsideRange) {
+            return null;
+        }
     }
 
     private LocalDateTime reference(String value) {

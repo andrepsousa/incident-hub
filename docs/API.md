@@ -179,5 +179,5 @@ Severidade é igualdade exata de enum e idade mínima é inteira, não negativa 
 inclusiva; frações persistidas são comparadas sem arredondamento. Sem limiar,
 zero preserva os recém-criados. Os filtros são AND e antecedem o limite, mantendo
 a mesma ordem. Valores inválidos retornam 400 JSON. Um limiar int64 muito alto
-retorna vazio sem tentar subtrair o intervalo da referência (evita overflow de
-TIMESTAMP). O limiar não é uma meta SLA e não altera o status do incidente.
+usa comparação numérica quando o corte sair da faixa, sem subtrair esse intervalo
+no PostgreSQL (evita overflow de TIMESTAMP). O limiar não é uma meta SLA e não altera o status do incidente.

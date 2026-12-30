@@ -414,3 +414,13 @@ confere toda a fila ordenada/limitada e publica SQL/planos JSON. Int64 maximo us
 fallback numerico; nenhum novo indice real. Testes Python conferem rejeicao de
 matriz incompleta, ordem diferente e cobertura vazia. Aplicar corte na API somente
 apos conferir os resultados e preservar extremos/fronteiras de microssegundo.
+
+Experimento aprovado no CI 52750979131: 156 testes Java, 16 Python e smoke.
+Fila rara/janela/200 dias: custo estimado 247,29->51,16 e blocos locais 72->16,
+mesmos nove itens. Consulta ampla manteve Seq Scan/3283 blocos; sem promessa de
+producao. Segunda entrega: corte por created_at quando Java representa ano >=0001;
+overflow ou ano anterior preserva predicado numerico. Sem migration/indice novo.
+Testes reais comparam IDs/ordem/idades com SQL anterior e validam anos 0001/9999,
+microssegundos e Long.MAX_VALUE. Fixture ano9999 usa rollback para nao interferir
+na ordenacao global de outros testes. Proximo passo: paginacao por cursor da fila
+apenas se houver necessidade de consultar alem dos primeiros 100 incidentes.

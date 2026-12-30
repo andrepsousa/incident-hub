@@ -27,6 +27,7 @@ class IncidentTriageFilterTest {
     @Autowired IncidentReportService reports;
     @Autowired JdbcTemplate jdbc;
     @Autowired WebApplicationContext context;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
     private static final String AS_OF="2026-12-29T12:00:00.500000";
     private static final LocalDateTime REF=LocalDateTime.parse(AS_OF);
 
@@ -82,6 +83,58 @@ class IncidentTriageFilterTest {
                         .andExpect(status().isBadRequest());
             }
         }
+    }
+
+    @Test
+    void orderedRowsAndAgesMatchLegacyNumericSqlAcrossThresholds() {
+        String service="Equivalent-"+UUID.randomUUID();
+        var random=new Random(30);
+        for(int n=0;n<48;n++) {
+            UUID id=fixture(service,IncidentSeverity.values()[n%4],
+                    REF.minusSeconds(random.nextInt(90010)-5).plusNanos((n%3)*1000));
+            jdbc.update("update incidents set status=? where id=?",IncidentStatus.values()[n%6].name(),id);
+        }
+        var from=REF.minusDays(2);
+        var before=REF.plusSeconds(1);
+        for(String severity:List.of("P1_CRITICAL","P3_MEDIUM")) {
+            for(long minimum:new long[]{0,1,10,3600,86400,Long.MAX_VALUE}) {
+                var expected=jdbc.query("select id,extract(epoch from (?::timestamp-created_at)) as age_seconds "
+                                + "from incidents where status in ('OPEN','INVESTIGATING','IDENTIFIED','MONITORING') "
+                                + "and lower(affected_service)=lower(?) and created_at >= ? and created_at < ? "
+                                + "and severity=? and created_at <= ? "
+                                + "and extract(epoch from (?::timestamp-created_at)) >= ? order by created_at,id limit ?",
+                        (rs,index)->Map.entry(rs.getObject("id",UUID.class),rs.getBigDecimal("age_seconds")),
+                        REF,service,from,before,severity,REF,REF,minimum,7);
+                var actual=reports.oldestBacklog(AS_OF,service,from.toString(),before.toString(),7,severity,minimum).content();
+                assertEquals(expected.stream().map(Map.Entry::getKey).toList(),actual.stream().map(i->i.id()).toList());
+                for(int n=0;n<expected.size();n++) assertEquals(0,expected.get(n).getValue().compareTo(actual.get(n).ageSeconds()));
+            }
+        }
+    }
+
+    @Test
+    void referenceYearBoundariesKeepMicrosecondsAndExtremeFallbackSafe() {
+        // Keep the year-9999 fixture out of other tests' global newest-first queries.
+        new org.springframework.transaction.support.TransactionTemplate(transactions).executeWithoutResult(tx -> {
+            try {
+                String service="Year-boundary-"+UUID.randomUUID();
+                var start=LocalDateTime.of(1,1,1,0,0);
+                UUID first=fixture(service,IncidentSeverity.P2_HIGH,start);
+                var reference=start.plusSeconds(1).plusNanos(1000);
+                var matching=reports.oldestBacklog(reference.toString(),service,null,null,20,null,1).content();
+                assertEquals(List.of(first),matching.stream().map(i->i.id()).toList());
+                assertEquals(0,new BigDecimal("1.000001").compareTo(matching.getFirst().ageSeconds()));
+                // The cutoff for two seconds would cross into year zero; preserve numeric semantics.
+                assertTrue(reports.oldestBacklog(reference.toString(),service,null,null,20,null,2).content().isEmpty());
+                assertTrue(reports.oldestBacklog(reference.toString(),service,null,null,20,null,Long.MAX_VALUE).content().isEmpty());
+                String lateService=service+"-late";
+                var late=LocalDateTime.of(9999,12,31,23,59,59,999999000);
+                UUID last=fixture(lateService,IncidentSeverity.P2_HIGH,late.minusSeconds(1));
+                assertEquals(last,reports.oldestBacklog(late.toString(),lateService,null,null,1,null,1).content().getFirst().id());
+            } finally {
+                tx.setRollbackOnly();
+            }
+        });
     }
 
     private UUID fixture(String service,IncidentSeverity severity,LocalDateTime created) {

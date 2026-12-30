@@ -106,3 +106,19 @@ A referência é local e fixa, sem conversão de fuso. O corte só é candidato 
 representável; casos extremos preservam o predicado numérico. O ensaio é sintético
 e sem concorrência/escrita. Não adiciona índice real nem demonstra capacidade de
 produção. Examine os planos antes de alterar a consulta da aplicação.
+
+Resultado aprovado no CI [52750979131](https://github.com/andrepsousa/incident-hub/actions/runs/52750979131):
+156 testes Java, 16 Python e smoke completos. No serviço raro com janela e 200 dias,
+o plano numérico teve custo estimado 247,29 e 72 blocos locais; o corte usou Index
+Scan, custo 51,16 e 16 blocos, com os mesmos nove itens. Sem serviço, ambos mantiveram
+Seq Scan e 3283 blocos. Isso favorece reescrever o predicado, sem adicionar índice.
+Amostra temporária, sem carga concorrente, cache controlado ou parâmetros JDBC
+com plano genérico medido; não é promessa de latência/capacidade de produção.
+
+A aplicação passa a calcular o corte local em Java e usar `created_at <= ?` quando
+representável nos anos 0001–9999. Idade mínima continua inteira/inclusiva, preservando
+microssegundos, idade zero e exclusão de futuras. O cálculo de idade permanece
+na projeção; no caminho comum deixa de ser predicado por linha. Corte anterior ao ano 0001 ou overflow em Java usa o
+predicado numérico anterior, inclusive para int64 máximo. A API, a ordem e os limites
+permanecem iguais. Testes com PostgreSQL comparam IDs/ordem/idades com o SQL anterior
+e verificam os extremos dos anos 0001/9999 sem contaminar outras consultas do teste.

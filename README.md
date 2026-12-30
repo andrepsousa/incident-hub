@@ -297,3 +297,8 @@ combinam com serviço/criação antes do limite. Idade mínima é inclusiva e co
 segundos exatos, sem arredondar frações. Severidade é enum exato; vazio/desconhecido,
 idade negativa, fracionária ou fora de int64 retornam 400. A ordem continua por
 criação, sem reclassificar severidades. O limiar ajuda a triagem; não define SLA.
+
+A consulta de triagem usa um corte em `createdAt` para a idade mínima quando ele
+cabe na faixa da referência; casos extremos mantêm comparação numérica segura.
+Veja a [medição e seus limites](docs/QUERY_PLANS.md). A mudança preserva os filtros,
+a ordem e o contrato; não acrescenta índice nem estabelece garantia de latência.
