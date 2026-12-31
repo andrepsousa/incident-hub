@@ -114,7 +114,7 @@ public class IncidentReportService {
             args.add(position.createdAt());
             args.add(position.id());
         }
-        args.add(limit);
+        args.add(limit + 1);
         var content = jdbc.query("select id,code,title,severity,status,affected_service,created_at, "
                         + "extract(epoch from (?::timestamp-created_at)) as age_seconds from incidents "
                         + "where " + BACKLOG + " and created_at <= ? " + filter.sql() + severitySql
@@ -123,7 +123,11 @@ public class IncidentReportService {
                         rs.getString("code"), rs.getString("title"), IncidentSeverity.valueOf(rs.getString("severity")),
                         IncidentStatus.valueOf(rs.getString("status")), rs.getString("affected_service"),
                         rs.getObject("created_at", LocalDateTime.class), rs.getBigDecimal("age_seconds")), args.toArray());
-        return new IncidentBacklogOldestResponse(reference, limit, content);
+        boolean hasMore = content.size() > limit;
+        var items = java.util.List.copyOf(hasMore ? content.subList(0, limit) : content);
+        var next = hasMore ? items.getLast() : null;
+        return new IncidentBacklogOldestResponse(reference, limit, items, hasMore,
+                next != null ? next.createdAt() : null, next != null ? next.id() : null);
     }
 
     private LocalDateTime ageCutoff(LocalDateTime reference, long seconds) {

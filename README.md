@@ -309,3 +309,9 @@ crescente, sem offset; mantenha `asOf` e os mesmos filtros. Par incompleto ou in
 retorna 400. A posição não precisa continuar existindo no backlog. Não há snapshot
 entre chamadas: mudanças de estado e novas inserções podem alterar o conjunto;
 itens inseridos antes da posição já percorrida não aparecem nas páginas seguintes.
+
+A resposta da fila também inclui `hasMore`, `nextAfterCreatedAt` e `nextAfterId`.
+Quando `hasMore=true`, use os dois campos `nextAfter*` na chamada seguinte; eles
+apontam para o último item devolvido. No fim, `hasMore=false` e ambos são null,
+inclusive para página cheia sem outro resultado. Uma única consulta busca no máximo
+101 linhas, devolvendo até o limite solicitado; não faz contagem total.

@@ -1103,7 +1103,7 @@
             "description": "UUID canonico do ultimo item, sempre com afterCreatedAt. Nao precisa existir nem continuar no backlog."
           }
         ],
-        "description": "Consulta unica limitada a 100 linhas do backlog atual (OPEN/INVESTIGATING/IDENTIFIED/MONITORING), criacao <= asOf. Ordem createdAt ASC/id ASC. asOf local obrigatorio com precisao de microssegundos, sem offset. Mesmos filtros de servico/criacao. Idade zero incluida; futuras excluidas. Retorna asOf, limit e content; nao retorna total. Aceita continuacao por (afterCreatedAt,afterId) estritamente maior na ordem createdAt/id ASC, sem offset. Nao reconstroi historico nem aplica SLA. Repita asOf e filtros ao continuar. Posicao nao e snapshot nem fica vinculada aos filtros; transicoes e insercoes podem alterar paginas. Par incompleto ou invalido retorna 400. Leituras em momentos diferentes nao compartilham snapshot. severity e minAgeSeconds sao combinaveis (AND), aplicados no SQL antes do limite. Idade fracionaria nao e arredondada ao comparar; Long.MAX_VALUE usa fallback numerico sem subtrair esse intervalo da referencia no PostgreSQL. Ordem continua por idade/criacao, nao por severidade.",
+        "description": "Consulta unica de ate limit+1 linhas e resposta limitada a 100 itens do backlog atual (OPEN/INVESTIGATING/IDENTIFIED/MONITORING), criacao <= asOf. Ordem createdAt ASC/id ASC. asOf local obrigatorio com precisao de microssegundos, sem offset. Mesmos filtros de servico/criacao. Idade zero incluida; futuras excluidas. Retorna asOf, limit, content, hasMore, nextAfterCreatedAt e nextAfterId; nao retorna total. Aceita continuacao por (afterCreatedAt,afterId) estritamente maior na ordem createdAt/id ASC, sem offset. Nao reconstroi historico nem aplica SLA. Repita asOf e filtros ao continuar. Posicao nao e snapshot nem fica vinculada aos filtros; transicoes e insercoes podem alterar paginas. Par incompleto ou invalido retorna 400. Leituras em momentos diferentes nao compartilham snapshot. severity e minAgeSeconds sao combinaveis (AND), aplicados no SQL antes do limite. Idade fracionaria nao e arredondada ao comparar; Long.MAX_VALUE usa fallback numerico sem subtrair esse intervalo da referencia no PostgreSQL. Ordem continua por idade/criacao, nao por severidade. A linha extra determina hasMore, mas nunca aparece no content. Proxima posicao e o ultimo item devolvido (nao o extra), somente quando hasMore=true; ambos nextAfter* sao null no fim. Campos de continuacao sao aditivos ao contrato anterior.",
         "responses": {
           "400": {
             "description": "Filtro inválido.",
@@ -1720,7 +1720,10 @@
         "required": [
           "asOf",
           "limit",
-          "content"
+          "content",
+          "hasMore",
+          "nextAfterCreatedAt",
+          "nextAfterId"
         ],
         "properties": {
           "asOf": {
@@ -1737,6 +1740,21 @@
             "items": {
               "$ref": "#/components/schemas/IncidentBacklogItem"
             }
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Indica outro item elegivel observado pela mesma consulta; nao garante que ele continue elegivel na proxima chamada."
+          },
+          "nextAfterCreatedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Criacao do ultimo item devolvido quando hasMore=true, no formato local de LocalTimestamp; caso contrario null."
+          },
+          "nextAfterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "ID do ultimo item devolvido quando hasMore=true; caso contrario null."
           }
         }
       }

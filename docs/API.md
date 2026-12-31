@@ -192,3 +192,12 @@ que a posição, sem offset; uma página vazia encerra a navegação. A data exi
 A posição não depende da existência atual do incidente e não fica vinculada aos
 filtros no servidor. Mudanças de estado e inserções continuam visíveis; não é
 snapshot histórico. Inserções anteriores à posição não reaparecem adiante.
+
+A resposta agora acrescenta `hasMore`, `nextAfterCreatedAt` e `nextAfterId`.
+Se houver outro item elegível na mesma consulta, `hasMore=true` e a próxima posição
+é o último item **devolvido**, nunca a linha extra. Copie os campos `nextAfter*`
+para `afterCreatedAt`/`afterId`; repita referência e filtros. Sem outro item,
+`hasMore=false` e os dois campos são null, mesmo que a página esteja cheia.
+O servidor busca `limit+1` linhas (máximo 101) na mesma consulta e corta o item extra;
+a resposta continua limitada a 100. Uma mudança posterior pode esvaziar a próxima
+página: o sinal não é promessa de snapshot. Campos novos são aditivos ao contrato.

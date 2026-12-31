@@ -434,3 +434,15 @@ data local microssegundos validados; nao exige que o incidente ainda exista.
 Testes reais percorrem 205 itens com datas empatadas, cruzam filtros, mudancas de
 estado/insercao anterior e validam HTTP/seguranca. Nao e snapshot nem posicao
 vinculada aos filtros. Proxima parte: sinalizar mais resultados e proxima posicao.
+
+Segunda entrega de 2026-12-31: resposta da fila acrescenta hasMore e nextAfterCreatedAt/
+nextAfterId. Uma consulta busca limit+1 (maximo 101), devolve ate limit e posiciona
+a continuacao no ultimo item devolvido, nao no extra. Final/vazio retorna false/null,
+inclusive pagina cheia sem outro item. Testes reais cobrem empate, limite 100,
+filtros antes do sinal e navegacao HTTP usando campos recebidos pelas duas contas.
+Contrato aditivo, sem total/snapshot. Proximo passo: medir planos de paginas profundas
+com cursor antes de considerar indice adicional; sem garantir desempenho por suposicao.
+
+Continuacao inicial aprovada no CI 52965265733: 162 testes Java, 16 Python,
+empacotamento e smoke completos com PostgreSQL isolado. Metadados de proxima pagina
+seguem com CI proprio antes de publicar as duas entregas na main.
