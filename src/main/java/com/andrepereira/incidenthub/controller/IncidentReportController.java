@@ -34,8 +34,10 @@ public class IncidentReportController {
             @RequestParam(required = false) String affectedService,
             @RequestParam(required = false) String createdFrom, @RequestParam(required = false) String createdBefore,
             @RequestParam(defaultValue = "20") int limit,
-            @RequestParam(required = false) String severity, @RequestParam(defaultValue = "0") long minAgeSeconds) {
-        return service.oldestBacklog(asOf, affectedService, createdFrom, createdBefore, limit, severity, minAgeSeconds);
+            @RequestParam(required = false) String severity, @RequestParam(defaultValue = "0") long minAgeSeconds,
+            @RequestParam(required = false) String afterCreatedAt, @RequestParam(required = false) String afterId) {
+        return service.oldestBacklog(asOf, affectedService, createdFrom, createdBefore, limit, severity, minAgeSeconds,
+                afterCreatedAt, afterId);
     }
     @GetMapping("/resolution")
     public IncidentResolutionResponse resolution(@RequestParam(required = false) String affectedService,

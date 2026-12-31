@@ -288,7 +288,7 @@ limitada do backlog atual: `asOf`, `limit` e `content`. Padrão 20, máximo 100;
 ordena `createdAt ASC, id ASC` e calcula `ageSeconds` por incidente. Cada item traz
 ID, código, título, severidade, estado, serviço e criação. Aceita os mesmos filtros
 de serviço/criação e referência do backlog-age, excluindo criações futuras.
-VIEWER/OPERATOR podem ler. Sem total, paginação ou cursor; resultados entre chamadas
+VIEWER/OPERATOR podem ler. Sem total ou offset; resultados entre chamadas
 podem mudar. Não reconstrói passado nem define SLA ou prioridade por severidade.
 
 A fila `/api/reports/backlog-oldest` também aceita `severity=P1_CRITICAL` e
@@ -302,3 +302,10 @@ A consulta de triagem usa um corte em `createdAt` para a idade mínima quando el
 cabe na faixa da referência; casos extremos mantêm comparação numérica segura.
 Veja a [medição e seus limites](docs/QUERY_PLANS.md). A mudança preserva os filtros,
 a ordem e o contrato; não acrescenta índice nem estabelece garantia de latência.
+
+Para continuar além dos primeiros 100 itens, envie juntos `afterCreatedAt` e
+`afterId` do último item recebido. A posição é exclusiva na ordem criação/UUID
+crescente, sem offset; mantenha `asOf` e os mesmos filtros. Par incompleto ou inválido
+retorna 400. A posição não precisa continuar existindo no backlog. Não há snapshot
+entre chamadas: mudanças de estado e novas inserções podem alterar o conjunto;
+itens inseridos antes da posição já percorrida não aparecem nas páginas seguintes.

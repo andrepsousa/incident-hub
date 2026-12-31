@@ -67,7 +67,16 @@ public class IncidentReportService {
     public IncidentBacklogOldestResponse oldestBacklog(String asOf, String affectedService,
                                                        String createdFrom, String createdBefore, int limit,
                                                        String severity, long minAgeSeconds) {
+        return oldestBacklog(asOf, affectedService, createdFrom, createdBefore, limit, severity, minAgeSeconds, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public IncidentBacklogOldestResponse oldestBacklog(String asOf, String affectedService,
+                                                       String createdFrom, String createdBefore, int limit,
+                                                       String severity, long minAgeSeconds,
+                                                       String afterCreatedAt, String afterId) {
         var reference = reference(asOf);
+        var position = backlogPosition(afterCreatedAt, afterId);
         if (minAgeSeconds < 0) {
             throw new InvalidIncidentQueryException("minAgeSeconds must be nonnegative");
         }
@@ -99,11 +108,17 @@ public class IncidentReportService {
             args.add(reference);
             args.add(minAgeSeconds);
         }
+        String positionSql = "";
+        if (position != null) {
+            positionSql = " and (created_at,id) > (?,?) ";
+            args.add(position.createdAt());
+            args.add(position.id());
+        }
         args.add(limit);
         var content = jdbc.query("select id,code,title,severity,status,affected_service,created_at, "
                         + "extract(epoch from (?::timestamp-created_at)) as age_seconds from incidents "
                         + "where " + BACKLOG + " and created_at <= ? " + filter.sql() + severitySql
-                        + ageSql + " order by created_at asc, id asc limit ?",
+                        + ageSql + positionSql + " order by created_at asc, id asc limit ?",
                 (rs, index) -> new IncidentBacklogItem(rs.getObject("id", java.util.UUID.class),
                         rs.getString("code"), rs.getString("title"), IncidentSeverity.valueOf(rs.getString("severity")),
                         IncidentStatus.valueOf(rs.getString("status")), rs.getString("affected_service"),
@@ -120,11 +135,32 @@ public class IncidentReportService {
         }
     }
 
+    private record BacklogPosition(LocalDateTime createdAt, java.util.UUID id) {}
+
+    private BacklogPosition backlogPosition(String createdAt, String id) {
+        if ((createdAt == null) != (id == null)) {
+            throw new InvalidIncidentQueryException("afterCreatedAt and afterId must be supplied together");
+        }
+        if (createdAt == null) return null;
+        var timestamp = reference(createdAt, "afterCreatedAt");
+        try {
+            var uuid = java.util.UUID.fromString(id);
+            if (!uuid.toString().equalsIgnoreCase(id)) throw new IllegalArgumentException();
+            return new BacklogPosition(timestamp, uuid);
+        } catch (IllegalArgumentException invalid) {
+            throw new InvalidIncidentQueryException("afterId must be a canonical UUID");
+        }
+    }
+
     private LocalDateTime reference(String value) {
+        return reference(value, "asOf");
+    }
+
+    private LocalDateTime reference(String value, String name) {
         var reference = parseDate(value);
         if (reference == null || reference.getYear() < 1 || reference.getYear() > 9999
                 || reference.getNano() % 1000 != 0) {
-            throw new InvalidIncidentQueryException("asOf is required with year 0001-9999 and microsecond precision");
+            throw new InvalidIncidentQueryException(name + " is required with year 0001-9999 and microsecond precision");
         }
         return reference;
     }

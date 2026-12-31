@@ -171,7 +171,7 @@ backlog com criação <= referência, inclusive idade zero; `resolvedAt` não de
 inclusão. Referência e filtros opcionais de serviço/criação seguem backlog-age.
 Cada item contém `id`, `code`, `title`, `severity`, `status`, `affectedService`,
 `createdAt`, `ageSeconds`. Sem dados retorna `content: []`. Consulta única de
-leitura, sem efeitos no incidente; VIEWER/OPERATOR. Não oferece total/paginação
+leitura, sem efeitos no incidente; VIEWER/OPERATOR. Não oferece total/offset
 nem garante snapshot entre chamadas. Limite/referência/filtros inválidos dão 400.
 
 Para focar a fila, acrescente `severity=P1_CRITICAL&minAgeSeconds=3600`.
@@ -181,3 +181,14 @@ zero preserva os recém-criados. Os filtros são AND e antecedem o limite, mante
 a mesma ordem. Valores inválidos retornam 400 JSON. Um limiar int64 muito alto
 usa comparação numérica quando o corte sair da faixa, sem subtrair esse intervalo
 no PostgreSQL (evita overflow de TIMESTAMP). O limiar não é uma meta SLA e não altera o status do incidente.
+
+### Continuar a triagem
+
+Use `afterCreatedAt` e `afterId` juntos, copiados do último item recebido, mantendo
+`asOf`, filtros e limite. A consulta seleciona `(created_at,id)` estritamente maior
+que a posição, sem offset; uma página vazia encerra a navegação. A data exige ano
+0001–9999, microssegundos e ausência de offset; UUID deve ter formato canônico
+(maiúsculas aceitas). Par incompleto ou inválido retorna 400 JSON.
+A posição não depende da existência atual do incidente e não fica vinculada aos
+filtros no servidor. Mudanças de estado e inserções continuam visíveis; não é
+snapshot histórico. Inserções anteriores à posição não reaparecem adiante.

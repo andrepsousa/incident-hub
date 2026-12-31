@@ -424,3 +424,13 @@ Testes reais comparam IDs/ordem/idades com SQL anterior e validam anos 0001/9999
 microssegundos e Long.MAX_VALUE. Fixture ano9999 usa rollback para nao interferir
 na ordenacao global de outros testes. Proximo passo: paginacao por cursor da fila
 apenas se houver necessidade de consultar alem dos primeiros 100 incidentes.
+
+Em 2026-12-31, main ffb072a e CI 52752318526 confirmados aprovados (158 testes
+Java, 16 Python e smoke completo). Checkout Linux limpo apos fetch/ff, Windows
+preservado indisponivel; nenhum commit do dia antes de editar.
+Primeira entrega: fila aceita afterCreatedAt/afterId juntos, posicao exclusiva
+na ordem createdAt/id ASC, sem offset e mantendo filtros/limite. UUID canonico e
+data local microssegundos validados; nao exige que o incidente ainda exista.
+Testes reais percorrem 205 itens com datas empatadas, cruzam filtros, mudancas de
+estado/insercao anterior e validam HTTP/seguranca. Nao e snapshot nem posicao
+vinculada aos filtros. Proxima parte: sinalizar mais resultados e proxima posicao.

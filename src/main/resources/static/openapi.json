@@ -1060,7 +1060,7 @@
               "maximum": 100,
               "default": 20
             },
-            "description": "Maximo de incidentes retornados; sem paginacao ou contagem total."
+            "description": "Maximo de incidentes retornados; sem contagem total."
           },
           {
             "name": "severity",
@@ -1082,9 +1082,28 @@
               "default": 0
             },
             "description": "Idade minima inclusiva em segundos inteiros nao negativos, relativa a asOf. Aplica antes da ordenacao/limite; sem converter a referencia ou definir SLA."
+          },
+          {
+            "name": "afterCreatedAt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/LocalTimestamp"
+            },
+            "description": "Posicao exclusiva de criacao (ano 0001-9999, microssegundos, sem offset), sempre com afterId. Use a criacao do ultimo item da pagina anterior."
+          },
+          {
+            "name": "afterId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID canonico do ultimo item, sempre com afterCreatedAt. Nao precisa existir nem continuar no backlog."
           }
         ],
-        "description": "Consulta unica limitada a 100 linhas do backlog atual (OPEN/INVESTIGATING/IDENTIFIED/MONITORING), criacao <= asOf. Ordem createdAt ASC/id ASC. asOf local obrigatorio com precisao de microssegundos, sem offset. Mesmos filtros de servico/criacao. Idade zero incluida; futuras excluidas. Retorna asOf, limit e content; nao retorna total ou cursor. Nao reconstroi historico nem aplica SLA. Leituras em momentos diferentes nao compartilham snapshot. severity e minAgeSeconds sao combinaveis (AND), aplicados no SQL antes do limite. Idade fracionaria nao e arredondada ao comparar; Long.MAX_VALUE usa fallback numerico sem subtrair esse intervalo da referencia no PostgreSQL. Ordem continua por idade/criacao, nao por severidade.",
+        "description": "Consulta unica limitada a 100 linhas do backlog atual (OPEN/INVESTIGATING/IDENTIFIED/MONITORING), criacao <= asOf. Ordem createdAt ASC/id ASC. asOf local obrigatorio com precisao de microssegundos, sem offset. Mesmos filtros de servico/criacao. Idade zero incluida; futuras excluidas. Retorna asOf, limit e content; nao retorna total. Aceita continuacao por (afterCreatedAt,afterId) estritamente maior na ordem createdAt/id ASC, sem offset. Nao reconstroi historico nem aplica SLA. Repita asOf e filtros ao continuar. Posicao nao e snapshot nem fica vinculada aos filtros; transicoes e insercoes podem alterar paginas. Par incompleto ou invalido retorna 400. Leituras em momentos diferentes nao compartilham snapshot. severity e minAgeSeconds sao combinaveis (AND), aplicados no SQL antes do limite. Idade fracionaria nao e arredondada ao comparar; Long.MAX_VALUE usa fallback numerico sem subtrair esse intervalo da referencia no PostgreSQL. Ordem continua por idade/criacao, nao por severidade.",
         "responses": {
           "400": {
             "description": "Filtro inválido.",
