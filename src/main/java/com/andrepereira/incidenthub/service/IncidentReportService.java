@@ -246,7 +246,13 @@ public class IncidentReportService {
 
     private LocalDateTime parseDate(String value) {
         if (value == null) return null;
-        try { return LocalDateTime.parse(value, java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME); }
+        try {
+            var date = LocalDateTime.parse(value, java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+            if (date.getYear() < 1 || date.getYear() > 9999) {
+                throw new InvalidIncidentQueryException("Dates must use years 0001-9999");
+            }
+            return date;
+        }
         catch (DateTimeParseException invalid) {
             throw new InvalidIncidentQueryException("Dates must use ISO local date-time without offset");
         }

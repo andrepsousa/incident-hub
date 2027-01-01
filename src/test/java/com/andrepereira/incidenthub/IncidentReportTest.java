@@ -28,6 +28,29 @@ class IncidentReportTest {
     @Autowired WebApplicationContext context;
 
     @Test
+    void reportWindowsRejectOutOfRangeYearsBeforeJdbc() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build();
+        String basic = "Basic " + Base64.getEncoder().encodeToString("viewer-test:test-viewer-only".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        for (String route : List.of("summary","resolution","services","backlog","backlog-age","backlog-oldest")) {
+            for (String parameter : List.of("createdFrom","createdBefore")) {
+                for (String date : List.of("0000-01-01T00:00:00","-0001-01-01T00:00:00","+10000-01-01T00:00:00","+999999999-01-01T00:00:00")) {
+                    mvc.perform(get("/api/reports/"+route).header("Authorization",basic)
+                            .param("asOf","2027-01-01T12:00:00").param(parameter,date))
+                            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400));
+                }
+            }
+        }
+    }
+
+    @Test
+    void reportWindowAcceptsSupportedYearBoundaries() {
+        String absent="Year-range-"+UUID.randomUUID();
+        assertEquals(0,reports.summary(absent,"0001-01-01T00:00:00","9999-12-31T23:59:59.999999").total());
+        assertEquals(0,reports.backlog(absent,"0001-01-01T00:00:00","9999-12-31T23:59:59.999999").total());
+    }
+
+    @Test
     void serviceGroupsAreBoundedAndOrderedWithFilteredGroupTotals() {
         String name = "Group-" + UUID.randomUUID();
         String upper = name.toUpperCase(Locale.ROOT);

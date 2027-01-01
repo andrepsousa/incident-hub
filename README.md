@@ -315,3 +315,7 @@ Quando `hasMore=true`, use os dois campos `nextAfter*` na chamada seguinte; eles
 apontam para o último item devolvido. No fim, `hasMore=false` e ambos são null,
 inclusive para página cheia sem outro resultado. Uma única consulta busca no máximo
 101 linhas, devolvendo até o limite solicitado; não faz contagem total.
+
+Os filtros de criação dos indicadores (`createdFrom`/`createdBefore`) aceitam
+anos de 0001 a 9999. Ano zero, negativo ou expandido fora dessa faixa retorna
+400 JSON antes do acesso JDBC, incluindo nos indicadores de backlog e triagem.

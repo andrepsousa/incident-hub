@@ -1817,7 +1817,7 @@
       "CreatedFrom": {
         "name": "createdFrom",
         "in": "query",
-        "description": "Inicio inclusivo na data de criacao. ISO local sem offset, exemplo 2026-12-25T00:00:00. Se ambos presentes, inicio deve ser menor que fim. Valores invalidos retornam 400.",
+        "description": "Inicio inclusivo na data de criacao. ISO local sem offset, exemplo 2026-12-25T00:00:00. Se ambos presentes, inicio deve ser menor que fim. Valores invalidos retornam 400. Anos permitidos: 0001-9999; demais retornam 400 antes do JDBC.",
         "schema": {
           "type": "string"
         }
@@ -1825,7 +1825,7 @@
       "CreatedBefore": {
         "name": "createdBefore",
         "in": "query",
-        "description": "Fim exclusivo na data de criacao. ISO local sem offset, exemplo 2026-12-25T00:00:00. Se ambos presentes, inicio deve ser menor que fim. Valores invalidos retornam 400.",
+        "description": "Fim exclusivo na data de criacao. ISO local sem offset, exemplo 2026-12-25T00:00:00. Se ambos presentes, inicio deve ser menor que fim. Valores invalidos retornam 400. Anos permitidos: 0001-9999; demais retornam 400 antes do JDBC.",
         "schema": {
           "type": "string"
         }

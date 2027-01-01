@@ -452,3 +452,8 @@ e smoke). Checkout Linux limpo reutilizado apos fetch/ff, Windows preservado.
 Primeira entrega: medicao de paginas 0/1000/20000 com datas empatadas, offset versus
 cursor e 21 itens iguais (inclui lookahead). Objetos temporarios, sem novo indice
 real ou garantia de desempenho. Proxima parte: robustez das datas dos filtros.
+
+Segunda entrega de 2027-01-01: valida anos 0001-9999 em todos os filtros temporais
+dos indicadores antes do JDBC, evitando erro de banco para anos expandidos.
+Testes HTTP percorrem seis rotas e os dois limites; teste PostgreSQL aceita
+fronteiras suportadas. Proximo passo: conferir planos profundos antes de indice.

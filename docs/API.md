@@ -201,3 +201,7 @@ para `afterCreatedAt`/`afterId`; repita referência e filtros. Sem outro item,
 O servidor busca `limit+1` linhas (máximo 101) na mesma consulta e corta o item extra;
 a resposta continua limitada a 100. Uma mudança posterior pode esvaziar a próxima
 página: o sinal não é promessa de snapshot. Campos novos são aditivos ao contrato.
+
+Os filtros de criação dos indicadores (`createdFrom`/`createdBefore`) aceitam
+anos de 0001 a 9999. Ano zero, negativo ou expandido fora dessa faixa retorna
+400 JSON antes do acesso JDBC, incluindo nos indicadores de backlog e triagem.
