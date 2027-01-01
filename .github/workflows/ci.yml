@@ -71,4 +71,5 @@ jobs:
             target/report-plan-probe.json
             target/index-write-probe.json
             target/triage-plan-probe.json
+            target/deep-cursor-probe.json
           if-no-files-found: ignore

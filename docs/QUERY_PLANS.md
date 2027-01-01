@@ -122,3 +122,14 @@ na projeção; no caminho comum deixa de ser predicado por linha. Corte anterior
 predicado numérico anterior, inclusive para int64 máximo. A API, a ordem e os limites
 permanecem iguais. Testes com PostgreSQL comparam IDs/ordem/idades com o SQL anterior
 e verificam os extremos dos anos 0001/9999 sem contaminar outras consultas do teste.
+
+## Paginas profundas (2027-01-01)
+
+O CI compara offset e cursor nas profundidades 0, 1000 e 20000 sobre a mesma
+tabela temporaria de 100 mil linhas, com datas empatadas por dia. Confere os 21
+IDs/datas ordenados, incluindo lookahead. A fronteira e preparada fora da consulta
+medida; nao se conta seu custo como custo do cursor (o cliente ja tem a posicao).
+Planos/SQL ficam no artefato deep-cursor-probe.json. Usa indices atuais recriados
+na tabela temporaria; nao adiciona indice real. Nao força scan nem tempo: empates
+e ausencia de indice composto podem manter sort/scan amplo. Sem concorrencia,
+carga JDBC generica ou garantia de latencia de producao.

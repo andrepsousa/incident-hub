@@ -446,3 +446,9 @@ com cursor antes de considerar indice adicional; sem garantir desempenho por sup
 Continuacao inicial aprovada no CI 52965265733: 162 testes Java, 16 Python,
 empacotamento e smoke completos com PostgreSQL isolado. Metadados de proxima pagina
 seguem com CI proprio antes de publicar as duas entregas na main.
+
+Em 2027-01-01, main 81c8f8f e CI 52966177981 aprovados (165 Java, 16 Python
+e smoke). Checkout Linux limpo reutilizado apos fetch/ff, Windows preservado.
+Primeira entrega: medicao de paginas 0/1000/20000 com datas empatadas, offset versus
+cursor e 21 itens iguais (inclui lookahead). Objetos temporarios, sem novo indice
+real ou garantia de desempenho. Proxima parte: robustez das datas dos filtros.
