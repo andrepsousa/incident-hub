@@ -463,3 +463,11 @@ Checkout Linux existente limpo apos fetch/ff; Windows preservado. Primeira entre
 mede candidato parcial created_at/id para backlog nas paginas profundas com campos
 reais, comparando indices atuais/candidato e escrita logged V6/V6+candidato.
 Dados e ordem iguais, rollback e artefatos; avaliar antes de migration.
+
+Experimento aprovado no CI 53297760256: cursor profundo 6567->25 blocos locais,
+filas iguais; WAL insercao 5513125->6354425, indices 1409024->1835008 bytes.
+Segunda entrega: V7 indice parcial created_at/id para quatro estados do backlog,
+com upgrade V6-V7 testado sem alterar dados/constraints existentes. V6 preservada.
+Construcao bloqueia escritas, exige planejamento em bases grandes. Sem promessa
+universal de latencia. Proximo passo: verificar plano JDBC parametrizado e revisitar
+custos de transicoes de estado sob carga representativa antes de mais indices.

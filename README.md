@@ -319,3 +319,8 @@ inclusive para página cheia sem outro resultado. Uma única consulta busca no m
 Os filtros de criação dos indicadores (`createdFrom`/`createdBefore`) aceitam
 anos de 0001 a 9999. Ano zero, negativo ou expandido fora dessa faixa retorna
 400 JSON antes do acesso JDBC, incluindo nos indicadores de backlog e triagem.
+
+A V7 inclui índice parcial `(created_at,id)` do backlog para a navegação mais antiga
+primeiro. Há custo adicional de escrita e espaço, medido em amostra sintética no
+[guia de planos](docs/QUERY_PLANS.md). A construção comum do índice bloqueia escritas;
+planeje janela de manutenção em bases existentes grandes antes de iniciar a versão.

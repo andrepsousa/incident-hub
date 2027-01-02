@@ -144,3 +144,18 @@ O ensaio logged --triage-index compara V6 contra V6+candidato: WAL, espaco,
 insercao e atualizacao OPEN->INVESTIGATING, com dados iguais e rollback.
 Amostra sintetica, sem concorrencia, cache controlado ou promessa de latencia.
 Nao criar migration sem revisar ganhos de leitura e custo de manutencao.
+
+CI 53297760256 aprovado: filas iguais nos 12 planos. Cursor na posicao 20000:
+indices atuais 6567 blocos/custo 9175,14; candidato 25 blocos/custo 37,10.
+Offset com candidato ainda consultou 20122 blocos nessa profundidade: o indice
+nao substitui a continuacao por cursor. Sao blocos locais de tabela temporaria,
+nao garantia de latencia em ambiente real ou plano generico JDBC.
+
+Escrita logged V6/V6+candidato (10 mil insercoes): WAL 5513125/6354425 bytes;
+indices 1409024/1835008 bytes. Atualizacao de 100 estados: WAL 63216/71216.
+Tempos observados de insercao 52/161 ms, sujeitos a cache/ordem/host; sem gate de
+milissegundos. Ha custo de manutencao, inclusive por o predicado referenciar status.
+A V7 acrescenta o indice parcial (created_at,id) para os quatro estados ativos,
+sem remover V6. CREATE INDEX comum bloqueia escritas na construcao: em bases
+grandes planeje janela de manutencao. Atualizacoes de estado mantem a participacao
+no indice automaticamente. Teste de upgrade V6->V7 confere preservacao e definicao.
