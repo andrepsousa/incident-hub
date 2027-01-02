@@ -86,6 +86,7 @@ try:
     subprocess.run([sys.executable, 'scripts/index_write_probe.py', '--project', project], env=env, check=True)
     subprocess.run([sys.executable, 'scripts/triage_plan_probe.py', '--project', project], env=env, check=True)
     subprocess.run([sys.executable, 'scripts/deep_cursor_probe.py', '--project', project], env=env, check=True)
+    subprocess.run([sys.executable, 'scripts/index_write_probe.py', '--project', project, '--triage-index'], env=env, check=True)
     compose('stop', 'db')
     for attempt in range(40):
         status, body = get('/actuator/health')

@@ -457,3 +457,9 @@ Segunda entrega de 2027-01-01: valida anos 0001-9999 em todos os filtros tempora
 dos indicadores antes do JDBC, evitando erro de banco para anos expandidos.
 Testes HTTP percorrem seis rotas e os dois limites; teste PostgreSQL aceita
 fronteiras suportadas. Proximo passo: conferir planos profundos antes de indice.
+
+Em 2027-01-02, main 934c28b e CI 53139425781 aprovados (167 Java, 20 Python).
+Checkout Linux existente limpo apos fetch/ff; Windows preservado. Primeira entrega:
+mede candidato parcial created_at/id para backlog nas paginas profundas com campos
+reais, comparando indices atuais/candidato e escrita logged V6/V6+candidato.
+Dados e ordem iguais, rollback e artefatos; avaliar antes de migration.

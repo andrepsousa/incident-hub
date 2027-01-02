@@ -6,7 +6,7 @@ import subprocess
 from report_plan_probe import FIXTURE_SQL, nodes
 
 DEPTHS = (0, 1000, 20000)
-BASE = "select id,created_at from report_probe where status in ('OPEN','INVESTIGATING','IDENTIFIED','MONITORING')"
+BASE = "select id,code,title,severity,status,affected_service,created_at from report_probe where status in ('OPEN','INVESTIGATING','IDENTIFIED','MONITORING')"
 ORDER = ' order by created_at,id'
 
 
@@ -20,24 +20,32 @@ ANALYZE report_probe;
     for depth in DEPTHS:
         if depth:
             sql += f'CREATE TEMP TABLE boundary_{depth} AS '+BASE+ORDER+f' offset {depth-1} limit 1;\n'
-        for variant in ('offset','cursor'):
-            query = BASE
-            if variant == 'cursor' and depth:
-                query += f' and (created_at,id) > (select created_at,id from boundary_{depth})'
-            query += ORDER + (f' offset {depth}' if variant == 'offset' else '') + ' limit 21'
-            sql += f"""select jsonb_build_object('depth',{depth},'variant','{variant}',
-'query',$query${query}$query$,'plan',pg_temp.capture_plan($query${query}$query$),
-'rows',(select json_agg(r order by created_at,id) from ({query}) r))::text;
-"""
+    for stage in ('baseline','candidate'):
+        if stage == 'candidate':
+            sql += "CREATE INDEX probe_backlog_created_id ON report_probe(created_at,id) WHERE status in ('OPEN','INVESTIGATING','IDENTIFIED','MONITORING'); ANALYZE report_probe;"
+        for depth in DEPTHS:
+            for variant in ('offset','cursor'):
+                query = BASE
+                if variant == 'cursor' and depth:
+                    query += f' and (created_at,id) > (select created_at,id from boundary_{depth})'
+                query += ORDER + (f' offset {depth}' if variant == 'offset' else '') + ' limit 21'
+                sql += f"""select jsonb_build_object('stage','{stage}','depth',{depth},'variant','{variant}',
+    'query',$query${query}$query$,'plan',pg_temp.capture_plan($query${query}$query$),
+    'rows',(select json_agg(r order by created_at,id) from ({query}) r))::text;
+    """
     return sql
 
 
 def validate(results):
-    pairs={(r['depth'],r['variant']):r for r in results}
-    assert len(results)==len(pairs)==2*len(DEPTHS), 'Incomplete/duplicate plans'
+    pairs={(r['stage'],r['depth'],r['variant']):r for r in results}
+    assert len(results)==len(pairs)==4*len(DEPTHS), 'Incomplete/duplicate plans'
     for depth in DEPTHS:
-        left,right=(pairs[(depth,v)]['rows'] for v in ('offset','cursor'))
-        assert left==right and len(left)==21, 'Wrong ordered lookahead rows'
+        reference=pairs[('baseline',depth,'offset')]['rows']
+        assert len(reference)==21
+        for stage in ('baseline','candidate'):
+            for variant in ('offset','cursor'):
+                assert pairs[(stage,depth,variant)]['rows']==reference, 'Different ordered lookahead rows'
+
 
 
 def main():
@@ -53,7 +61,7 @@ def main():
     Path('target/deep-cursor-probe.json').write_text(json.dumps(results,indent=2)+'\n')
     for result in results:
         root=result['plan'][0]['Plan']
-        print('Deep cursor:',result['depth'],result['variant'],'cost=',root['Total Cost'],
+        print('Deep cursor:',result['stage'],result['depth'],result['variant'],'cost=',root['Total Cost'],
               'blocks=',root.get('Local Hit Blocks',0)+root.get('Local Read Blocks',0),
               'scans=',[n['Node Type'] for n in nodes(root) if 'Scan' in n['Node Type']])
     print('Deep cursor probe passed: tied ordered rows and lookahead preserved at three depths')

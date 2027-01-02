@@ -133,3 +133,14 @@ Planos/SQL ficam no artefato deep-cursor-probe.json. Usa indices atuais recriado
 na tabela temporaria; nao adiciona indice real. Nao força scan nem tempo: empates
 e ausencia de indice composto podem manter sort/scan amplo. Sem concorrencia,
 carga JDBC generica ou garantia de latencia de producao.
+
+## Candidato da triagem (2027-01-02)
+
+A medicao profunda compara indices atuais e candidato parcial (created_at,id)
+para os quatro estados do backlog. Agora projeta os campos reais da fila, evitando
+conclusao baseada somente em index-only scan de IDs. A mesma fronteira e usada
+nos dois estagios; 21 linhas ordenadas devem ser identicas em todos os pares.
+O ensaio logged --triage-index compara V6 contra V6+candidato: WAL, espaco,
+insercao e atualizacao OPEN->INVESTIGATING, com dados iguais e rollback.
+Amostra sintetica, sem concorrencia, cache controlado ou promessa de latencia.
+Nao criar migration sem revisar ganhos de leitura e custo de manutencao.

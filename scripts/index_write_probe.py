@@ -6,7 +6,7 @@ import subprocess
 import uuid
 
 
-def experiment_sql(schema):
+def experiment_sql(schema, triage_index=False):
     # Schema is generated internally, never supplied by a caller.
     tables = {stage: schema + '.' + stage for stage in ('baseline', 'candidate')}
     setup = '\n'.join(f'''CREATE TABLE {table} (LIKE incidents INCLUDING DEFAULTS INCLUDING CONSTRAINTS);
@@ -30,11 +30,15 @@ FROM generate_series(1,10000) i'''
 'tableBytes',pg_table_size('{table}'::regclass),'indexesBytes',pg_indexes_size('{table}'::regclass),
 'logged',(select relpersistence='p' from pg_class where oid='{table}'::regclass))"""
                      for stage, table in tables.items())
+    candidate_indexes = f"CREATE INDEX write_service_created ON {tables['candidate']} (lower(affected_service),created_at);"
+    if triage_index:
+        candidate_indexes += f"CREATE INDEX baseline_service_created ON {tables['baseline']} (lower(affected_service),created_at);"
+        candidate_indexes += f"CREATE INDEX write_backlog_created_id ON {tables['candidate']}(created_at,id) WHERE status in ('OPEN','INVESTIGATING','IDENTIFIED','MONITORING');"
     return f"""BEGIN;
 SET LOCAL statement_timeout='60s';
 CREATE SCHEMA {schema};
 {setup}
-CREATE INDEX write_service_created ON {tables['candidate']} (lower(affected_service),created_at);
+{candidate_indexes}
 CREATE TEMP TABLE measured(stage text,operation text,plan json);
 CREATE FUNCTION pg_temp.write_plan(query text) RETURNS json LANGUAGE plpgsql AS $$
 DECLARE result json;
@@ -72,19 +76,20 @@ def validate(payload, cleanup):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project', required=True)
+    parser.add_argument('--triage-index', action='store_true')
     args = parser.parse_args()
     if not args.project.startswith('incidenthub-smoke-'):
         parser.error('Only the disposable incidenthub-smoke-* Compose project is supported')
     schema = 'write_probe_' + uuid.uuid4().hex
     output = subprocess.run(['docker','compose','-p',args.project,'exec','-T','db',
                              'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','incidenthub','-d','incidenthub'],
-                            input=experiment_sql(schema),text=True,capture_output=True,check=True).stdout
+                            input=experiment_sql(schema,args.triage_index),text=True,capture_output=True,check=True).stdout
     records = [json.loads(line) for line in output.splitlines() if line.startswith('{')]
     assert len(records) == 2, 'Expected measurement and rollback confirmation'
     payload, cleanup = records
     validate(payload, cleanup)
     payload['cleanup'] = cleanup
-    target = Path('target/index-write-probe.json')
+    target = Path('target/triage-index-write-probe.json' if args.triage_index else 'target/index-write-probe.json')
     target.parent.mkdir(exist_ok=True)
     target.write_text(json.dumps(payload,indent=2)+'\n')
     for result in payload['plans']:

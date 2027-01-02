@@ -3,7 +3,7 @@ from deep_cursor_probe import DEPTHS, validate
 
 class DeepCursorValidationTest(unittest.TestCase):
     def setUp(self):
-        self.results=[dict(depth=d,variant=v,rows=list(range(21))) for d in DEPTHS for v in ('offset','cursor')]
+        self.results=[dict(stage=s,depth=d,variant=v,rows=list(range(21))) for s in ('baseline','candidate') for d in DEPTHS for v in ('offset','cursor')]
     def test_equal_matrix(self):
         validate(self.results)
     def test_missing_plan(self):
